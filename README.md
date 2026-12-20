@@ -2,6 +2,33 @@
 
 **Check a website, replay a masked browser interaction and turn it into a Playwright test.** Built by team culprits for Winter Hacks 2026.
 
+A customer sees a payment error during a winter sale. QA needs to recreate it without asking for a screen recording that might expose a card number. This demo follows the bug from four masked field events through an HTTP 500 to a passing check against a simulated fix.
+
+## Review in two minutes
+
+Run the following with Node.js 24 at the repository root. These commands use the bundled Cedar engine and local fixtures. They require no AWS keys.
+
+```sh
+node scripts/proof.mjs
+npm test
+npm start
+```
+
+The first command runs six policy decisions and inspects the included events page. The second runs the Node.js suite. Once the server starts, open [Privacy](http://127.0.0.1:4173/#privacy) and toggle **Allow exports and generated tests**. A valid session remains savable while exports are denied. Use [the checkout failure](http://127.0.0.1:4173/#session/1048) to reproduce the original error and check the simulated fix. Use [Websites](http://127.0.0.1:4173/#websites) for a different page.
+
+## How the components fit together
+
+- The JavaScript studio reconstructs sessions from typed event names and timing. It uses local browser storage. The opt-in Chrome extension exports a restricted JSON record for review.
+- Application code validates allowed keys and value types. [AWS open-source Cedar](web/policy.js) evaluates authorization in WebAssembly using the validation flags and export setting. If initialization fails, protected actions stay blocked. The extension uses shape validation separately.
+- The website checker inspects one public HTML document. The local server uses Node.js and SQLite. The hosted workspace uses a Cloudflare Worker and D1. The optional Amazon Bedrock adapter is outside the demonstrated AWS path.
+- [Playwright generation](web/generator.js) produces TypeScript tests. An external site's interaction test requires selector review and a safe staging target.
+
+## Development history and attribution
+
+This repository preserves three dated source snapshots from the build workspace. The private hosting identifier has been removed from their history, so the exported Git hashes differ. The snapshots cover the checkout and Cedar workflow on December 18, the team workspace and recorder on December 19 UTC, and multi-site checks on December 20. The submission update adds reproducible demo commands and documentation. The history records tool-generated commits and does not establish individual team contributions.
+
+**AI disclosure.** Team culprits used ChatGPT and OpenAI Codex extensively for implementation, test writing, debugging, documentation and demo preparation. The fictional store product image was generated with OpenAI image generation. See the [third-party notices](licenses/README.md) and the [submission write-up](docs/SUBMISSION.md).
+
 ## Run it
 
 Use Node.js 24. Extract this project, open a terminal in the directory with package.json and run `npm start`. Visit [ReplayGuard](http://127.0.0.1:4173/). No cloud credentials or npm installation are required to run the demo or unit tests. The development server binds only to loopback and uses a single local Admin identity. Never expose it as a multi-user service.

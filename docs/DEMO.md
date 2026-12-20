@@ -1,4 +1,4 @@
-# ReplayGuard demo · 2 minutes 35 seconds
+# Optional live walkthrough · 2 minutes 35 seconds
 
 Use synthetic inputs and keep alerts disabled. Keep email addresses and link tokens off screen.
 
