@@ -5,6 +5,8 @@ Winter Hacks 2026 · Bharat Builds Tour
 
 QA teams often receive a vague report that a payment failed. Developers need the sequence of actions and the observed result. A recording that includes form contents or authentication data can expose the customer.
 
+ReplayGuard checks a public page’s HTTP response, timing, title, language, viewport, main heading and image alt attributes. The Chrome extension can inspect a rendered page or record a flow on a local or authenticated test site. Reports exclude URLs and typed values.
+
 ReplayGuard records an approved vocabulary of events and their timing. A tester can reproduce a failure using synthetic values, reduce it to the required actions, compare a simulated fix and export a regression test. The privacy inspector shows exactly what a session contains.
 
 The dashboard groups related errors and measures timings. A team can assign a bug, prepare a reviewed ticket and share a time-limited snapshot with a selected workspace member. The Chrome recorder captures opt-in event timelines on authorized pages. External pages need reviewed selectors to turn a scaffold into a working Playwright test.
@@ -15,6 +17,6 @@ The bundled AWS open-source Cedar engine runs through WebAssembly. It decides wh
 
 ## Reproduce the result
 
-Run `npm start` and open [the dashboard](http://127.0.0.1:4173/). Open RG-1048 or capture a fresh HTTP 500. Under Investigate, run Minimize steps and Compare outcomes. The checkout fixture should reach HTTP 500 after five required actions. The corrected simulation should return 200 with a success message.
+Run `npm start` and open [the dashboard](http://127.0.0.1:4173/). Choose Websites → Try sample page to inspect the events page and generate a Playwright test. Open RG-1048 or use New capture → Forma demo to capture a simulated HTTP 500. Under Investigate, run Minimize steps and Compare outcomes. The checkout fixture should reach HTTP 500 after five required actions. The corrected simulation should return 200 with a success message.
 
 The checkout is a controlled fixture. Value-specific bugs and backend dependencies need separate investigation. The reducer tries one omission at a time. It cannot guarantee a global minimum. All diagnostic suggestions require verification.

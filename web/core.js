@@ -1,3 +1,4 @@
+import {auditRows} from './audit.js'
 import {traceInfo,validTrace,kinds,isTrace} from './trace.js'
 // Only enumerated tokens cross the capture boundary. Labels, fixtures and code
 // are derived locally. There is intentionally no place to stash field values.
@@ -34,7 +35,14 @@ function exactKeys(obj,arr){
 }
 export function valid(s){
   const shape=['id','scenario','demo','created','events']
-  if(isTrace(s))shape.push('trace','status')
+  if(isTrace(s)){
+    shape.push('trace','status')
+    if(s.trace==='website')shape.push('audit')
+    if(Object.hasOwn(s,'site')){
+      if(!Number.isInteger(s.site)||s.site<1||s.site>99999999)return false
+      shape.push('site')
+    }
+  }
   else if(s?.integrated===true)shape.push('integrated')
   if(!exactKeys(s,shape) || typeof s.scenario!=='string'
     || !Object.hasOwn(cases,s.scenario) || typeof s.demo!=='boolean'
@@ -94,7 +102,7 @@ ${s.events.filter(e=>isField(e.key)).map(e=>`  await page.getByTestId('${e.key}'
 }
 export function report(s){
   if(!valid(s)) throw new Error('Unexpected recording data')
-  if(isTrace(s))return ['# '+idOf(s)+' - '+cases[s.scenario].title,'Page category: '+s.trace,'Recorded '+new Date(s.created).toISOString(),s.status?'HTTP '+s.status:'',...s.events.map(e=>stamp(e.at)+' - '+traceInfo(s,e.key).label),cases[s.scenario].hint,'Field contents and URLs omitted.'].join('\n')
+  if(isTrace(s))return ['# '+idOf(s)+' - '+cases[s.scenario].title,'Page category: '+s.trace,'Recorded '+new Date(s.created).toISOString(),s.status?'HTTP '+s.status:'',...(s.audit?['Source: '+s.audit.source,'## Page checks',...auditRows(s).map(r=>(r.ok===null?'N/A':r.ok?'Pass':'Review')+' - '+r.name+' - '+r.detail),'Links: '+s.audit.links+'   Forms: '+s.audit.forms,'## Timeline']:[]),...s.events.map(e=>stamp(e.at)+' - '+traceInfo(s,e.key).label),cases[s.scenario].hint,'Field contents and URLs omitted.'].join('\n')
   return ['# '+idOf(s)+' · '+cases[s.scenario].title,'',
     'Captured '+new Date(s.created).toISOString()+' · '+(s.demo?'Sample session':s.integrated?'Imported checkout':'Local sandbox session'),
     s.integrated?'Source: instrumented checkout. The replay uses the local Forma fixture.':'Target: Forma checkout fixture. All payment responses are simulated.','',

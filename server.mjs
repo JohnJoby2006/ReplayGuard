@@ -1,3 +1,4 @@
+import {requestPage} from './scripts/public-fetch.mjs'
 import {createServer} from 'node:http'
 import {readFile,mkdir} from 'node:fs/promises'
 import {extname} from 'node:path'
@@ -6,7 +7,7 @@ import {sqliteStore} from './scripts/local-db.mjs'
 import {api} from './worker/api.js'
 const port=Number(process.argv.includes('--port')?process.argv[process.argv.indexOf('--port')+1]:process.env.PORT||4173)
 await mkdir('.rg-data',{recursive:true})
-const env={...process.env,DB:sqliteStore('.rg-data/workspace.sqlite'),local:true}
+const env={...process.env,requestPage,DB:sqliteStore('.rg-data/workspace.sqlite'),local:true}
 const server=createServer(async(req,res)=>{
  try{
    const url=new URL(req.url,'http://'+req.headers.host)

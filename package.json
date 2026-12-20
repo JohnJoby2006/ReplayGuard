@@ -1,7 +1,7 @@
 {
   "name": "replayguard",
   "description": "Privacy-preserving bug reproduction and automated testing with Cedar",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {

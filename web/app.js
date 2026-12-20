@@ -1,3 +1,4 @@
+import {websiteView,websiteLabel,again,auditPanel,forgetSite} from './websites.js'
 import {historySamples} from './trace.js'
 import {overview,performanceTable} from './analytics.js'
 import {createBench,refreshTeam,access,issueMap} from './workbench.js'
@@ -18,14 +19,14 @@ function write(key,data){
   catch{memory=true;toast('Storage unavailable. Changes apply to this tab only.')}
 }
 let userSessions=read('sessions',[])
-userSessions=Array.isArray(userSessions)?userSessions.filter(s=>valid(s)&&!s.demo&&s.id>1048):[]
+userSessions=Array.isArray(userSessions)?userSessions.filter(s=>valid(s)&&(!s.demo||s.audit?.source==='sample')&&s.id>1048):[]
 const sessions=()=>[...userSessions,...seeds(),...historySamples()]
 let selectedFramework='playwright',heal=false,groupFilter='All groups',scope='all'
 let checks=read('runs',[])
 checks=Array.isArray(checks)?checks.filter(t=>typeof t?.ok==='boolean'&&typeof t.demo==='boolean'):[]
 function logCheck(v,ok,mode,ms){checks=[{id:v.id,ms,ok,mode,demo:v.demo,at:Date.now()},...checks].slice(0,200);write('runs',checks)}
 function showOverview(){
-  app.innerHTML=overview(sessions(),issueMap(),checks.filter(t=>scope==='all'||!t.demo),groupFilter,scope)
+  app.innerHTML=overview(sessions(),issueMap(),checks.filter(t=>scope==='all'||!t.demo),groupFilter,scope,websiteLabel)
   $('#data-scope').onchange=e=>{scope=e.target.value;groupFilter='All groups';showOverview()}
   $('#group-filter').onchange=e=>{groupFilter=e.target.value;showOverview()}
 }
@@ -44,9 +45,9 @@ boot.then(version=>{
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const btn=(label,icon,act,cls='',attrs='')=>`<button class="btn ${cls}" data-act="${act}" ${attrs}>${icon?I(icon,18):''}${label}</button>`
 const ib=(label,icon,act,size=18,cls='')=>`<button class="iconbtn ${cls}" title="${label}" aria-label="${label}" data-act="${act}">${I(icon,size)}</button>`
-const pill=session=>good(session)?'<span class="pill green"><i></i>Success</span>':'<span class="pill red"><i></i>Error</span>'
+const pill=session=>session.audit&&['review','redirect'].includes(session.scenario)?'<span class="pill amber"><i></i>Review</span>':good(session)?'<span class="pill green"><i></i>Success</span>':'<span class="pill red"><i></i>Error</span>'
 const fmt=s=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).format(s.created)
-const sample=s=>s.demo?'Sample':s.integrated?'Imported':'Local'
+const sample=s=>websiteLabel(s)?esc(websiteLabel(s)):s.demo?'Sample':s.integrated?'Imported':'Local'
 const chrome=`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#f65d50" d="M1.6 6A12 12 0 0 1 22.4 6H12L7 15z"/><path fill="#ffcb49" d="M22.4 6A12 12 0 0 1 12 24l5.2-9-5.2-9Z"/><path fill="#51c78c" d="M12 24A12 12 0 0 1 1.6 6l5.2 9h10.4z"/><circle cx="12" cy="12" r="5.5" fill="#5797f5" stroke="#fff" stroke-width="1.6"/></svg>`
 const windows=`<svg viewBox="0 0 16 16" width="14" height="14" fill="#59adfb" aria-hidden="true"><path d="M0 0h7.5v7.5H0zM8.5 0H16v7.5H8.5zM0 8.5h7.5V16H0zM8.5 8.5H16V16H8.5z"/></svg>`
 function toast(msg){
@@ -111,7 +112,7 @@ function popover(anchor,rows){
 function header(page){
   $('#top').innerHTML=`<div class="wrap">
   <a href="#overview" class="brand"><img src="./assets/logo.svg" alt="">ReplayGuard</a>
-  <nav class="navset" aria-label="Main navigation">${[['overview','layout-grid','Overview'],['sessions','layers','Sessions'],['tests','flask-conical','Test suite'],['privacy','shield-check','Privacy'],['team','users-round','Team'],['tools','puzzle','Tools']].map(([id,ic,name])=>`<a href="#${id}" class="navitem ${page===id?'active':''}" ${page===id?'aria-current="page"':''}>${I(ic,18)}${name}</a>`).join('')}</nav>
+  <nav class="navset" aria-label="Main navigation">${[['overview','layout-grid','Overview'],['websites','globe','Websites'],['sessions','layers','Sessions'],['tests','flask-conical','Test suite'],['privacy','shield-check','Privacy'],['team','users-round','Team'],['tools','puzzle','Tools']].map(([id,ic,name])=>`<a href="#${id}" class="navitem ${page===id?'active':''}" ${page===id?'aria-current="page"':''}>${I(ic,18)}${name}</a>`).join('')}</nav>
   <div class="navright">${btn('New capture','plus','capture')}<div class="divider"></div>${ib('Help and documentation','circle-help','help',21)}
   <button class="avatar" aria-label="Workspace settings" data-act="profile">${access.role==='Admin'?'JJ':I('user-round',17)}</button></div></div>`
 }
@@ -121,6 +122,12 @@ function route(){
   const parts=location.hash.slice(1).split('/')
   locationKey=parts[0]||'overview'
   window.scrollTo(0,0)
+  if(locationKey==='websites'){
+    header('websites')
+    document.title='Test a website · ReplayGuard'
+    websiteView({app,sessions,boot,add:v=>addSession({...v,id:nextId()})})
+    return
+  }
   if(['overview','team','tools','shared'].includes(locationKey)){
     header(locationKey==='shared'?'team':locationKey)
     document.title=({overview:'Overview',team:'Team',tools:'Developer tools',shared:'Shared replay'})[locationKey]+' · ReplayGuard'
@@ -145,9 +152,10 @@ function showReplay(){
   app.innerHTML=`<div class="crumb"><a href="#sessions">Sessions</a>${I('chevron-right',15)}<span class="sid mono">${idOf(s)}</span>${ib('Copy session ID','copy','copy-id',14)}</div>
   <div class="page-head">
     <div><div class="titleline"><h1>${c.title}</h1>${pill(s)}</div>
-    <div class="meta">${s.demo?`<span>${chrome}Chrome 131</span><i></i><span>${windows}Windows 11</span><i></i>`:`<span>${I('monitor',16)}${s.integrated?'Imported recording':'Local browser'}</span><i></i>`}<span title="India Standard Time">${I('clock',16)}${fmt(s)}</span>${s.demo?'<span class="sample">Demo</span>':''}</div></div>
-    <div class="actions">${btn('Investigate','sparkles','investigate')}<button class="btn" data-act="export">${I('download',17)}Export ${I('chevron-down',15)}</button>${btn(s.trace?'Test scaffold':'Generate test','code-xml','generate','primary')}</div>
+    <div class="meta">${s.site||s.audit?`<span>${I('globe',16)}${esc(websiteLabel(s)||'Website check')}</span><i></i>`:s.demo?`<span>${chrome}Chrome 131</span><i></i><span>${windows}Windows 11</span><i></i>`:`<span>${I('monitor',16)}${s.integrated?'Imported recording':'Local browser'}</span><i></i>`}<span title="India Standard Time">${I('clock',16)}${fmt(s)}</span>${s.demo?'<span class="sample">Demo</span>':''}</div></div>
+    <div class="actions">${btn('Investigate','sparkles','investigate')}<button class="btn" data-act="export">${I('download',17)}Export ${I('chevron-down',15)}</button>${btn(s.audit?'Page test':s.trace?'Playwright test':'Generate test','code-xml','generate','primary')}</div>
   </div>
+  ${s.audit?auditPanel(s):''}
   <div class="studio ${s.trace?'traceview':''}"><section class="panel player" aria-label="Session player">
     <div class="browser"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="row url">${I('lock-keyhole',13)}${s.trace?"/"+s.trace+" · Masked events":"shop.forma.test/checkout"}</div>
@@ -170,6 +178,7 @@ function showReplay(){
   </section></div>
   <section class="panel inspector"><div class="tabbar" role="tablist" aria-label="Session diagnostics"></div><div id="contents" role="tabpanel"></div></section>`
   $('.crumb').insertAdjacentHTML('beforeend',`<span class="grow"></span><button class="mini-ask row" data-act="ask">${I('sparkles',15)} Ask ReplayGuard</button>`)
+  if(s.site||s.audit) $('.crumb .grow').insertAdjacentHTML('afterend',btn(s.audit?.source==='public'?'Check again':'Test a website','globe','again','compact'))
   eventsView()
   inspect()
   seek(s.demo?s.events.at(-1).at+550:s.events.at(-1).at)
@@ -181,7 +190,7 @@ function showReplay(){
 function eventsView(){
   const filtered=filter!=='All events'
   $('#events').classList.toggle('filtered',filtered)
-  const chosen=s.events.map((e,i)=>({...e,...eventDetail(s,e.key),i})).filter(e=>!filtered||e.type===filter)
+  const chosen=s.events.map((e,i)=>({...e,...eventDetail(s,e.key),...(e.pos!==undefined?{sub:'Control index '+e.pos}:{}),i})).filter(e=>!filtered||e.type===filter)
   $('#total').textContent=filtered?filter+' · '+chosen.length:chosen.length
   $('[data-act="filter"]').classList.toggle('selected',filtered)
   $('#events').innerHTML=chosen.map(e=>`
@@ -189,7 +198,7 @@ function eventsView(){
       <span class="event-icon ${e.color}">${I(e.icon,17)}</span>
       <span><span class="event-title">${e.label}</span>${e.sub?`<small>${e.sub}</small>`:''}</span>
       ${isField(e.key)?I('eye-off',14,'lock'):''}
-      ${e.status?`<span class="status-code ${e.status===200?'green':'red'}">${e.status}</span>`:''}
+      ${e.status?`<span class="status-code ${e.status<300?'green':e.status<400?'amber':'red'}">${e.status}</span>`:''}
       <time>${stamp(e.at)}</time>
     </button>`).join('')
 }
@@ -274,7 +283,7 @@ function showList(){
   app.innerHTML=pageTitle('Sessions','Open a recording to replay events and inspect the result.',btn('Import JSON','upload','import'))+`
   <section class="panel list">
   <div class="row spread listhead">
-    <label class="search">${I('search',18)}<input type="search" placeholder="Search by session ID or title" aria-label="Search sessions" id="search"></label>
+    <label class="search">${I('search',18)}<input type="search" placeholder="Search by ID, website or title" aria-label="Search sessions" id="search"></label>
     <div class="select"><select aria-label="Filter by result" id="status"><option>All results</option><option>Errors</option><option>Successes</option></select>${I('chevron-down',16)}</div>
   </div>
   <div id="listing"></div></section>
@@ -286,14 +295,14 @@ function showList(){
 }
 function rows(){
   const q=$('#search').value.trim().toLowerCase(),stat=$('#status').value
-  const found=sessions().filter(v=>[idOf(v),cases[v.scenario].title].join(' ').toLowerCase().includes(q)&&
+  const found=sessions().filter(v=>[idOf(v),cases[v.scenario].title,websiteLabel(v)].join(' ').toLowerCase().includes(q)&&
     (stat==='All results'||(stat==='Successes')===(good(v))))
   $('#listing').innerHTML=found.map(v=>`<div class="row listing">
     <a class="entry-link row grow" href="#session/${v.id}">
     <span class="largeicon ${good(v)?'green':'violet'}">${I('circle-play',22)}</span>
     <div class="grow"><h3>${cases[v.scenario].title}</h3><p>${idOf(v)} · ${sample(v)} · ${stamp(duration(v))}</p></div>
     ${pill(v)}<span class="muted small date">${fmt(v)}</span>${I('chevron-right',17,'muted')}</a>
-    ${v.demo?'<span class="spacer"></span>':ib('Delete '+idOf(v),'trash-2','delete:'+v.id,17)}</div>`).join('')||
+    ${v.demo&&v.id<=1048?'<span class="spacer"></span>':ib('Delete '+idOf(v),'trash-2','delete:'+v.id,17)}</div>`).join('')||
     '<div class="empty"><h2>No sessions found</h2><p>Try a different search or filter.</p><button data-act="clear" class="text">Clear filters</button></div>'
 }
 function nextId(){return Math.max(...sessions().map(s=>s.id))+1}
@@ -311,7 +320,9 @@ async function importFile(e){
     const parsed=JSON.parse(await file.text())
     await boot
     if(!gate(parsed,'save'))return
-    addSession({...parsed,id:nextId(),demo:false})
+    const v={...parsed,id:nextId(),demo:parsed.audit?.source==='sample'}
+    if(v.trace&&!v.demo)v.site=crypto.getRandomValues(new Uint32Array(1))[0]%99999999+1
+    addSession(v)
     toast('Imported a masked recording')
   }catch{toast('Select a ReplayGuard session JSON file under 16 KB.')}
 }
@@ -350,14 +361,16 @@ function startCapture(){
   }
 }
 function showTests(){
+  const pages=sessions().filter(v=>v.trace&&v.id>1048)
   app.innerHTML=pageTitle('Test suite','Automated tests generated from masked recordings.',btn('Generate test','code-xml','pick','primary'))+
+  (pages.length?`<section class="panel list pageTests"><h2>Website tests</h2>${pages.map(v=>`<div class="row listing test-row"><span class="largeicon blue">${I('globe',18)}</span><div class="grow"><h3>${esc(websiteLabel(v)||'Website')}</h3><p><a class="link" href="#session/${v.id}">${idOf(v)}</a> · ${v.audit?'Page checks':'Recorded flow'} · Playwright</p></div>${btn('View code','code-xml','choose:'+v.id,'compact')}</div>`).join('')}</section>`:'')+
   (tests.length?`<section class="panel list">${tests.map((t,i)=>{
     const v=sessions().find(v=>v.id===t.id)
     return `<div class="row listing test-row"><div class="largeicon violet">${I('file-code',22)}</div>
     <div class="grow"><h3>${cases[v.scenario].title}</h3><p><a class="link" href="#session/${t.id}">${idOf(v)}</a> · ${t.mode==='regression'?'Check the fix':'Reproduce result'} · ${frameworks[t.framework][0]}${t.heal?' · Repaired locator':''}</p></div>
     <div class="row">${btn('View code','code-xml','view:'+i,'compact')}${btn('Run check','play','run:'+i,'compact primary')}${ib('Remove test','trash-2','remove:'+i,17)}</div></div>`
-  }).join('')}</section>`:`<section class="panel empty"><div class="largeicon violet">${I('flask-conical',25)}</div><h2>Create your first test</h2><p>Turn the checkout failure into a repeatable test with synthetic input values.</p>${btn('Use demo session','circle-play','demo-code','primary')}</section>`)+
-  `<p class="small note">Run check uses the built-in checkout in your browser. Download the script to run it in its own framework.</p>`
+  }).join('')}</section>`:pages.length?'':`<section class="panel empty"><div class="largeicon violet">${I('flask-conical',25)}</div><h2>Create your first test</h2><p>Start from a website report, a browser recording or the Forma checkout example.</p><a href="#websites" class="btn primary">Test a website</a> ${btn('Use demo session','circle-play','demo-code')}</section>`)+
+  `<p class="small note">Website tests use REPLAY_TEST_URL in Playwright. Run check uses the built-in checkout only.</p>`
 }
 function chooseTest(){
   pop('Choose a session',`<div class="dialogbody chooser">${sessions().map(v=>`<button data-act="choose:${v.id}" class="row spread"><span>${cases[v.scenario].title}<small>${idOf(v)} · ${sample(v)}</small></span>${pill(v)}</button>`).join('')}</div>`)
@@ -436,7 +449,7 @@ function showPrivacy(){
   `<div class="privacy-grid">
     <section class="panel settings-card">
       <div class="row spread"><h2>Capture rules</h2><span class="pill green">${I('shield-check',15)}Always on</span></div>
-      ${[['eye-off','Input values','All input values are excluded, including email, passwords, phone, Aadhaar, PAN, bank and card details. The checkout shows fixed masks.'],['network','Network metadata','The recorder keeps event names, timing and result codes. Headers, bodies, cookies and page URLs are excluded.'],['hard-drive','Local storage','Recordings stay here by default. Team reports and links store snapshots on the server. Optional Bedrock analysis sends a masked session for summarization.']].map(([ic,t,p])=>`<div class="rule row"><span class="largeicon violet">${I(ic,19)}</span><div><h3>${t}</h3><p>${p}</p></div></div>`).join('')}
+      ${[['eye-off','Input values','All input values are excluded, including email, passwords, phone, Aadhaar, PAN, bank and card details. The checkout shows fixed masks.'],['network','Network metadata','The recorder keeps event names, timing and result codes. Headers, bodies, cookies and page URLs are excluded.'],['hard-drive','Local storage','The website checker sends your chosen URL to the server. Remembered addresses stay on this device. Team reports and links store snapshots on the server. Optional Bedrock analysis sends a masked session for summarization.']].map(([ic,t,p])=>`<div class="rule row"><span class="largeicon violet">${I(ic,19)}</span><div><h3>${t}</h3><p>${p}</p></div></div>`).join('')}
       <div class="row spread rule"><div><h3>Allow exports and generated tests</h3><p>Apply this setting to the workspace in this browser.</p></div><button role="switch" aria-checked="${exportsEnabled}" aria-label="Allow exports and generated tests" data-act="toggle" class="switch"></button></div>
     </section>
     <section class="panel settings-card">
@@ -460,7 +473,8 @@ function policyChecks(){
 function help(){
   pop('Using ReplayGuard',`<div class="dialogbody help">
     <h3>Explore a session</h3><p>Press Space to play or pause. Use the left and right arrow keys to jump between events. Select an event to see the checkout at that moment.</p>
-    <h3>Record a new checkout</h3><p>Select New capture, choose a simulated payment response, fill the synthetic data and select Pay. The new recording opens automatically.</p>
+    <h3>Test another website</h3><p>Open Websites to check a public HTTPS page or import a rendered page report or recording from Chrome.</p>
+    <h3>Record a demo checkout</h3><p>Select New capture, open Forma demo, choose a simulated payment response, fill the synthetic data and select Pay. The new recording opens automatically.</p>
     <h3>Reproduce a failure</h3><p>Generate a test and run the browser check. Choose Check the fix to require a successful response. The same steps can run with the simulated fix.</p>
     <h3>Keep data local</h3><p>The player uses Forma to reconstruct checkout steps. Extension files show a timeline of events. It does not record other tabs or send payment requests. See Privacy to inspect Cedar decisions.</p>
     <a class="link sandbox-link" href="./checkout.html?scenario=failure">Open test checkout ${I('external-link',14)}</a>
@@ -522,7 +536,9 @@ document.addEventListener('click',async e=>{
       await boot
       if(gate(s,'export'))popover(anchor,[['pdf','file-down','PDF report'],['json','file-json','Session JSON'],['report','file-text','Bug report (.md)'],['share','share-2','Share replay'],['issue','git-branch','Issue draft']]);break
     case 'pdf':case 'json':case 'report':case 'share':case 'issue':bench.review(s,act);break
-    case 'capture':startCapture();break
+    case 'capture':if(locationKey==='websites')document.getElementById('siteURL').focus();else location.hash='websites';break
+    case 'forma':startCapture();break
+    case 'again':again(s);break
     case 'import':$('#file').click();break
     case 'clear':showList();break
     case 'generate':await boot;heal=false;selectedFramework='playwright';generate();break
@@ -546,7 +562,10 @@ document.addEventListener('click',async e=>{
     case 'delete':
     case 'remove':confirmRemove(act,n);break
     case 'confirm-remove':tests.splice(n,1);write('tests',tests);modal.close();showTests();toast('Removed test');break
-    case 'confirm-delete':
+    case 'confirm-delete':{
+      const key=userSessions.find(v=>v.id===n)?.site
+      if(key&&!userSessions.some(v=>v.id!==n&&v.site===key))forgetSite(key)
+    }
       userSessions=userSessions.filter(v=>v.id!==n);tests=tests.filter(v=>v.id!==n)
       write('sessions',userSessions);write('tests',tests)
       if(s.id===n)s=sessions()[0]

@@ -158,3 +158,25 @@ test('overview renders grouped records, a local empty state and an investigation
  assert.match(bench.integrations(),/Chrome extension/)
  assert.match(bench.team(),/Team board/)
 })
+
+test('website API needs workspace access and permission, and shares no page text',async t=>{
+ const requests=[]
+ const {start,call}=fixture(t,{requestPage:async u=>{
+   requests.push(u)
+   return new Response('<title>Private heading</title>',{headers:{'content-type':'text/html'}})
+ }})
+ await start()
+ const url='https://events.example.org/list',data={url,consent:true}
+ assert.equal((await call('page',{url})).status,400)
+ assert.equal((await call('page',data,user('unregistered'))).status,403)
+ assert.equal((await call('page',data,null)).status,401)
+ assert.equal((await call('page',{...data,url:'http://localhost'})).status,400)
+ assert.equal(requests.length,0)
+ const reply=await call('page',data,qa)
+ assert.equal(reply.status,200)
+ const body=await reply.json()
+ assert.ok(valid(body.session))
+ assert.deepEqual(requests,[url])
+ assert.doesNotMatch(JSON.stringify(body),/example\.org|Private heading/)
+ assert.equal((await (await call('workspace')).json()).issues.length,0)
+})

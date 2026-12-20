@@ -11,7 +11,7 @@ for(const f of fs.readdirSync('web',{recursive:true})){
  if(!type)throw Error('Unknown asset '+f)
  files['/'+f.replaceAll('\\','/')]=[type,gzipSync(fs.readFileSync(file),{level:9}).toString('base64')]
 }
-const modules=['web/trace.js','web/core.js','web/metrics.js','worker/api.js','worker/index.js']
+const modules=['web/audit.js','web/trace.js','web/core.js','web/metrics.js','web/inspect.js','worker/check.js','worker/api.js','worker/index.js']
 const js=modules.map(f=>read(f).replace(/^import .*$/gm,'').replace(/^export (?!default)/gm,'')).join('\n\n').replace('__RG_FILES__',()=>JSON.stringify(files))
 fs.mkdirSync('dist/server',{recursive:true})
 fs.mkdirSync('dist/.openai',{recursive:true})

@@ -1,8 +1,8 @@
 import {icon as I,cases,idOf} from './core.js'
 import {summarize,good,statusOf,priority,pageOf,latency,inMs} from './metrics.js'
 const tone=v=>good(v)?'green':priority(v)==='Critical'?'red':priority(v)==='High'?'amber':'violet'
-const colors=['#a183ff','#62ccb5','#63a7ff','#f4bd76']
-const day=v=>new Date(v+19800000).toISOString().slice(0,10)
+const colors=['#a183ff','#62ccb5','#63a7ff','#f4bd76','#ef8fd0']
+const day=v=>new Date(Math.min(8640000000000000,v+19800000)).toISOString().slice(0,10)
 function chart(data){
  const end=data.length?Math.max(...data.map(v=>v.created)):Date.now()
  const points=Array.from({length:7},(_,i)=>{
@@ -27,11 +27,11 @@ function chart(data){
 function ring(stats){
  const rows=Object.entries(stats.pages).sort((a,b)=>b[1]-a[1])
  let angle=0
- const bands=rows.map(([page,n],i)=>{const last=angle;angle+=360*n/stats.bugs;return `${colors[i]} ${last}deg ${angle-2}deg, #171821 ${angle-2}deg ${angle}deg`})
+ const bands=rows.map(([page,n],i)=>{const last=angle;angle+=360*n/stats.bugs;return `${colors[i%colors.length]} ${last}deg ${angle-2}deg, #171821 ${angle-2}deg ${angle}deg`})
  return `<div class="breakdown"><div class="ring" style="background:conic-gradient(${bands.join(',')||'#303040 0deg 360deg'})"><div><strong>${stats.bugs}</strong><span>Errors</span></div></div>
- <div class="legend">${rows.map(([p,n],i)=>`<div class="row"><i style="background:${colors[i]}"></i><span class="grow">/${p}</span><b>${n}</b></div>`).join('')||'No errors'}</div></div>`
+ <div class="legend">${rows.map(([p,n],i)=>`<div class="row"><i style="background:${colors[i%colors.length]}"></i><span class="grow">/${p}</span><b>${n}</b></div>`).join('')||'No errors'}</div></div>`
 }
-export function overview(data,issues,checks,filter,scope){
+export function overview(data,issues,checks,filter,scope,label=()=>null){
  const visible=data.filter(v=>scope==='all'||!v.demo)
  const stats=summarize(visible,issues,checks)
  const focus=visible.find(v=>!good(v))
@@ -46,7 +46,7 @@ export function overview(data,issues,checks,filter,scope){
  ]
  return `<div class="dash-head row spread"><div><h1>Quality overview</h1><p>${scope==='all'?'Demo and local sessions':'Local sessions only'} · ${visible.length} recordings</p></div>
  <div class="actions"><div class="select"><select id="data-scope" aria-label="Data selection"><option value="all">Include demo data</option><option value="mine" ${scope==='mine'?'selected':''}>My recordings</option></select>${I('chevron-down',15)}</div>
- ${focus?`<a class="btn primary" href="#session/${focus.id}">${I('circle-play',18)}Replay latest error</a>`:''}</div></div>
+ ${focus?`<a class="btn" href="#session/${focus.id}">${I('circle-play',18)}Replay latest error</a>`:''}<a class="btn primary" href="#websites">${I('globe',18)}Test website</a></div></div>
  <div class="kpis">${kpis.map(([label,value,icon,hue,detail,act])=>`<button class="panel kpi" data-act="kpi:${act}"><div class="row spread"><span>${label}</span><span class="largeicon ${hue}">${I(icon,18)}</span></div><strong>${value}</strong><div class="caption">${detail}</div></button>`).join('')}</div>
  <div class="vizgrid"><section class="panel graph"><div class="row spread"><h2>Session activity</h2><div class="series row"><span><i></i>Sessions</span><span><i></i>Errors</span></div></div>
  <div class="caption">7 days ending with latest session · IST</div>${chart(visible)}</section>
@@ -54,7 +54,7 @@ export function overview(data,issues,checks,filter,scope){
  <section class="panel grouped" id="groups"><div class="row spread"><div class="row"><h2>Bug groups</h2><span class="count">${selected.length}</span></div><div class="select"><select id="group-filter" aria-label="Filter groups">${['All groups','Duplicates','Critical','Open','In progress','Resolved'].map(t=>`<option ${t===filter?'selected':''}>${t}</option>`).join('')}</select>${I('chevron-down',15)}</div></div>
  <div class="bugrow tablehead"><span>Issue</span><span>Severity</span><span>Events</span><span>Assignee</span><span>Status</span><span></span></div>
  ${selected.map(({latest:v,items,state,assignee})=>`<button data-act="group:${v.id}" class="bugrow">
- <div class="row"><span class="largeicon ${tone(v)}">${I('bug',17)}</span><div><h3>${cases[v.scenario].title}</h3><span class="caption">/${pageOf(v)} ${statusOf(v)?'· HTTP '+statusOf(v):''} · ${v.demo?'Demo':'Local'}</span></div></div>
+ <div class="row"><span class="largeicon ${tone(v)}">${I('bug',17)}</span><div><h3>${cases[v.scenario].title}</h3><span class="caption siteCaption">${safe(label(v)||"/"+pageOf(v))} ${statusOf(v)?'· HTTP '+statusOf(v):''} · ${v.demo?'Demo':'Local'}</span></div></div>
  <span class="${tone(v)} severity">${priority(v)}</span><span>${items.length}<span class="mobile"> occurrences</span></span><span class="assignee">${safe(assignee)}</span><span><span class="pill ${state==='Resolved'?'green':state==='Open'?'':'violet'}">${safe(state)}</span></span>${I('chevron-right',17,'muted')}</button>`).join('')||'<div class="empty">No matching issues. Try a different filter or start a new capture.</div>'}</section>
  <section class="panel performance"><div class="row spread"><h2>Performance</h2><button class="text" data-act="performance">View measurements</button></div>
  <div class="perfgrid">${[['Avg. reproduction time',meanRun],['Avg. time to failure',inMs(stats.mean)],['Slow sessions',stats.slow],['Browser checks',checks.length],['Checks passed',stats.pass===null?'No runs':stats.pass+'%']].map(([k,v])=>`<div><span class="caption">${k}</span><b>${v}</b></div>`).join('')}</div></section>`

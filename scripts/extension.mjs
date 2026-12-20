@@ -4,9 +4,9 @@ import path from 'node:path'
 import os from 'node:os'
 const out=fs.mkdtempSync(path.join(os.tmpdir(),'rg-ext-'))
 fs.cpSync('extension',out,{recursive:true})
-for(const f of ['core.js','trace.js','generator.js'])fs.copyFileSync('web/'+f,out+'/'+f)
+for(const f of ['core.js','audit.js','trace.js','generator.js'])fs.copyFileSync('web/'+f,out+'/'+f)
 fs.copyFileSync('web/assets/logo.svg',out+'/logo.svg')
-const src=['trace','monitor'].map(f=>fs.readFileSync('web/'+f+'.js','utf8').replace(/^import .*$/gm,'').replaceAll('export ','')).join('\n')
+const src=['audit','trace','monitor'].map(f=>fs.readFileSync('web/'+f+'.js','utf8').replace(/^import .*$/gm,'').replaceAll('export ','')).join('\n')
 fs.writeFileSync(out+'/monitor-bundle.js',`(()=>{
 ${src}
 window.__rgStart=page=>{

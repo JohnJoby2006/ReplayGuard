@@ -22,7 +22,7 @@ export function allowed(s,action,exportsEnabled=true){
     const result=isAuthorized({
       principal:{type:'App',id:'ReplayGuard'}, action:{type:'Action',id:action},
       resource:{type:'Data',id:'Session'}, entities:[],
-      context:{safeShape:valid(s),masked:Array.isArray(s?.events)&&s.events.every(e=>Object.keys(e).every(k=>k==='key'||k==='at')),exportsEnabled},
+      context:{safeShape:valid(s),masked:Array.isArray(s?.events)&&s.events.every(e=>Object.keys(e).every(k=>k==='key'||k==='at'||k==='pos')),exportsEnabled},
       policies:{staticPolicies:policy}
     })
     return result.type==='success' && result.response.decision==='allow' && result.response.diagnostics.errors.length===0

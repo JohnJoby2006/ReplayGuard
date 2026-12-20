@@ -1,3 +1,5 @@
+import {checkPage} from './check.js'
+import {publicPage} from '../web/audit.js'
 import {valid,cases,masked} from '../web/core.js'
 import {groupKey,priority,good,states,members,intents,latency,statusOf,pageOf} from '../web/metrics.js'
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'private, no-store','x-content-type-options':'nosniff'}})
@@ -39,6 +41,17 @@ export async function api(req,env,user){
    const issues=await all('SELECT signature,state,assignee,snapshot,updated FROM rg_issues ORDER BY updated DESC LIMIT 250')
    const links=developer?await all('SELECT digest,title,recipient,expires FROM rg_links WHERE owner=? AND expires>? ORDER BY expires DESC',uid,Date.now()):[]
    return reply({role,email,people,issues,links,mailReady,aiReady,alerts:await enabled(),local:!!env.local})
+ }
+ if(path==='page'){
+   if(data.consent!==true||typeof data.url!=='string')return error('Confirm you have permission to test this website.')
+   let url
+   try{url=publicPage(data.url)}catch(e){return error(e.message)}
+   try{
+     const session=await checkPage(url.href,{requestPage:env.requestPage,ownHost:new URL(req.url).hostname})
+     return reply({session})
+   }catch{
+     return error('ReplayGuard could not read this page. Check the address or run a rendered check with the Chrome extension. No result was recorded.',502)
+   }
  }
  if(path==='member'){
    if(!admin)return error('Only admins manage roles.',403)

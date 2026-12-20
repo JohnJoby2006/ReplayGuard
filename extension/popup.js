@@ -1,3 +1,4 @@
+import {renderedAudit,pageRecording,auditRows} from './audit.js'
 import {valid,report} from './core.js'
 import {traceCode} from './generator.js'
 const el=id=>document.getElementById(id)
@@ -13,14 +14,28 @@ async function refresh(){
  el('review').hidden=!record
  el('clear').hidden=!record&&!data.active
  el('info').textContent=data.active?(data.active===tab.id?'Recording this test page':'Recording another tab. Return there to stop.'):(record?'Capture ready · '+record.events.length+' events':'Ready to record')
- el('summary').textContent=record?JSON.stringify(record,null,2):''
+ el('summary').textContent=record?(record.audit?auditRows(record).map(r=>(r.ok===null?'— ':r.ok?'✓ ':'! ')+r.name+' · '+r.detail).join('\n')+'\n\n':'')+JSON.stringify(record,null,2):''
 }
 chrome.storage.onChanged.addListener(refresh)
-el('consent').onchange=()=>el('start').disabled=!el('consent').checked
+el('consent').onchange=()=>el('inspect').disabled=el('start').disabled=!el('consent').checked
+el('inspect').onclick=async()=>{
+ if(!el('consent').checked)return
+ try{
+  el('inspect').disabled=el('start').disabled=true
+  const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:renderedAudit})
+  const snapshot=pageRecording(r.result.audit,0,r.result.ms)
+  if(!valid(snapshot))throw Error('Invalid report')
+  await store.set({record:snapshot,active:null})
+  await refresh()
+ }catch{
+  el('info').textContent='Open a regular test page and try again.'
+  el('inspect').disabled=el('start').disabled=false
+ }
+}
 el('start').onclick=async()=>{
  if(!el('consent').checked)return
  try{
-   el('start').disabled=true
+   el('inspect').disabled=el('start').disabled=true
    const target={tabId:tab.id}
    await chrome.scripting.executeScript({target,files:['bridge.js']})
    await chrome.scripting.executeScript({target,world:'MAIN',files:['monitor-bundle.js']})
@@ -28,7 +43,7 @@ el('start').onclick=async()=>{
    await chrome.scripting.executeScript({target,world:'MAIN',args:[el('page').value],func:page=>window.__rgStart(page)})
    await chrome.action.setBadgeText({text:'REC'})
    await refresh()
- }catch{await store.set({active:null});await refresh();el('info').textContent='Cannot capture this page. Use an authorized HTTP test page.'}
+ }catch{await store.set({active:null});el('inspect').disabled=el('start').disabled=false;await refresh();el('info').textContent='Cannot capture this page. Use an authorized HTTP test page.'}
 }
 el('stop').onclick=async()=>{
  try{
@@ -45,7 +60,7 @@ el('clear').onclick=async()=>{
  if(active)await main(()=>window.__rgSession?.cancel()).catch(()=>{})
  await store.clear()
  await chrome.action.setBadgeText({text:''})
- el('consent').checked=false;el('start').disabled=true
+ el('consent').checked=false;el('inspect').disabled=el('start').disabled=true
  await refresh()
 }
 for(const [id,suffix,make] of [['json','json',r=>JSON.stringify(r,null,2)],['md','md',report],['spec','spec.ts',traceCode]]){

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cove · Community events</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:17px/1.6 system-ui,sans-serif;color:#f4f6ed;background:#112526;margin:0}main{max-width:760px;margin:auto;padding:8vw 6vw}header,article{display:flex;justify-content:space-between;gap:20px;align-items:center;border-bottom:1px solid #ffffff30;padding:23px 0;flex-wrap:wrap}h1{font-size:clamp(34px,6vw,62px);line-height:1.05;letter-spacing:-.055em;margin:42px 0 18px}header b{font-size:26px}p{margin:0;color:#c2d2c8}a{color:#c6f999}button,input{background:#1d383a;color:#fff;border:0;padding:14px 20px;border-radius:8px;font:inherit}input{width:100%;box-sizing:border-box;margin:10px 0 20px}button{background:#cef39c;color:#172a24;cursor:pointer;font-weight:600}form{margin:28px 0}article[hidden]{display:none}</style>
+</head><body><main><header><b>Cove.</b><a href="./#websites">Return to ReplayGuard</a></header>
+<h1>Community events</h1><p>A sample events page for practicing browser tests. RSVPs stay on this page.</p>
+<form><label>Search events<input type="search" placeholder="Try Design" autocomplete="off"></label></form>
+<p role="status">3 events</p><section>
+<article><div><b>Design systems meetup</b><p>Wednesday · 6 pm</p></div><button>Join event</button></article>
+<article><div><b>Film photography walk</b><p>Saturday · 8 am</p></div><button>Join event</button></article>
+<article><div><b>Open source workshop</b><p>Sunday · 11 am</p></div><button>Join event</button></article>
+</section></main><script>
+const search=document.querySelector('input')
+document.querySelector('form').onsubmit=e=>e.preventDefault()
+search.oninput=()=>{
+ let total=0
+ document.querySelectorAll('article').forEach(row=>{
+  row.hidden=!row.querySelector('b').textContent.toLowerCase().includes(search.value.trim().toLowerCase())
+  if(!row.hidden)total++
+ })
+ document.querySelector('[role=status]').textContent=total+' events'
+}
+for(const button of document.querySelectorAll('button'))button.onclick=()=>button.textContent=button.textContent==='Join event'?'Joined':'Join event'
+</script></body></html>

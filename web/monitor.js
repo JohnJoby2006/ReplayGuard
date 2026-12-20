@@ -1,11 +1,12 @@
-import {beginTrace} from './trace.js'
+import {beginTrace,flowSelectors} from './trace.js'
 // Only coarse event types enter this recorder. Never inspect text or network payloads.
 export function monitorPage({consent=false,page='other',onReport=()=>{}}={}){
  if(consent!==true)throw Error('A capture needs explicit consent.')
  const events=new AbortController(),original=window.fetch,seen=new WeakSet()
  let version=0,done=false
  const capture=beginTrace(page,s=>{cleanup();onReport(s)})
- function mark(k,n){if(!done){version++;return capture.mark(k,n)}}
+ function mark(k,n,pos){if(!done){version++;return capture.mark(k,n,pos)}}
+ const position=(key,el)=>Array.prototype.indexOf.call(document.querySelectorAll(flowSelectors[key]),el)
  function listen(name,fn){window.addEventListener(name,fn,{capture:true,signal:events.signal})}
  async function observed(...args){
    mark('request')
@@ -25,10 +26,12 @@ export function monitorPage({consent=false,page='other',onReport=()=>{}}={}){
    if(window.fetch===observed)window.fetch=original
  }
  window.fetch=observed
- listen('input',e=>{if(!seen.has(e.target)){seen.add(e.target);mark('input')}})
+ listen('input',e=>{if(!seen.has(e.target)){seen.add(e.target);mark('input',0,position('input',e.target))}})
  listen('click',e=>{
-   if(!e.target?.closest?.('button,[role=button],input[type=submit]'))return
-   mark('click')
+   const control=e.target?.closest?.(flowSelectors.click)
+   if(!control)return
+   mark('click',0,position('click',control))
+   if(control.matches('a[href]'))return
    const id=version
    setTimeout(()=>{if(!done&&id===version)mark('unresponsive')},2400)
  })

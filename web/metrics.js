@@ -1,8 +1,8 @@
 import {cases,masked} from './core.js'
-export const good=v=>v.scenario==='success'||v.scenario==='clean'
+export const good=v=>v.scenario==='success'||v.scenario==='clean'||v.scenario==='passed'
 export const pageOf=v=>v.trace||'checkout'
 export const statusOf=v=>v.trace?v.status:cases[v.scenario].status
-export const groupKey=v=>[v.demo?'demo':'capture',pageOf(v),v.scenario,statusOf(v)].join('-')
+export const groupKey=v=>[v.demo?'demo':'capture',pageOf(v),v.scenario,statusOf(v),...(v.site?[v.site]:[])].join('-')
 export const priority=v=>good(v)?'None':(['failure','crash'].includes(v.scenario)||v.status>=500?'Critical':['script','timeout','http','unexpected'].includes(v.scenario)?'High':'Medium')
 export const elapsed=v=>v.events.at(-1).at
 export const members=['Unassigned','John Joby C','Daniel J','Kavin M']
@@ -28,7 +28,7 @@ export function summarize(data,issues={},checks=[]){
    bugs++;span+=elapsed(v)
    const sig=groupKey(v),meta=issues[sig]||{}
    if(priority(v)==='Critical')critical++
-   if(statusOf(v)>=400)api++
+   if(!v.audit&&statusOf(v)>=400)api++
    pages[pageOf(v)]=(pages[pageOf(v)]||0)+1
    if(!groups.has(sig))groups.set(sig,{sig,latest:v,state:meta.state||'Open',assignee:meta.assignee||'Unassigned',items:[]})
    const g=groups.get(sig);g.items.push(v)
@@ -49,6 +49,12 @@ export function classify(q){
 export function insights(v,topic){
  const c=cases[v.scenario],n=latency(v),status=statusOf(v)
  const brief=c.title+'. '+(status?'HTTP '+status+'. ':'')+'The '+pageOf(v)+' session has '+v.events.length+' events over '+inMs(elapsed(v))+'.'
+ if(v.audit){
+   if(topic==='speed')return (v.audit.source==='browser'?'Time to DOM ready ':'Request and sample time ')+inMs(elapsed(v)||null)+'. The measurement applies to this run only.'
+   if(topic==='test')return 'Generate the Playwright page test and set REPLAY_TEST_URL to your authorized test page. Review the checks before running it.'
+   if(topic==='privacy')return 'This report contains counts, flags, timing and response status. The website address, page contents and account data are excluded.'
+   return brief+' '+c.hint
+ }
  const answers={
   summary:brief,cause:brief+' '+c.hint+(good(v)?'':' The recording alone cannot confirm the root cause.'),
   fix:c.hint+' '+(v.trace?'Repeat the failing path in an isolated test build and verify the expected state.':'Run Check the fix to require a 200 and a confirmation.'),

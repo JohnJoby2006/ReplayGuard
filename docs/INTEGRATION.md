@@ -1,8 +1,27 @@
-# Connect an instrumented test checkout
+# Website testing
+
+The website checker and Chrome recorder work without adding an SDK to your app. Enter the URL of an approved public test page in **Websites**. The server accepts HTTPS on its default port, without query strings, fragments or embedded credentials. Use the extension directly inside an authorized browser tab for private pages, localhost, nonstandard ports and pages that need JavaScript. The public check uses the initial response, so its findings can differ from those after JavaScript loads. Rendered checks inspect the main document only.
+
+## Run a generated website test
+
+Save the downloaded spec in the project's tests directory as `website.spec.ts`. In PowerShell, from the project root, run the following commands. Replace the URL with your own staging page.
+
+```powershell
+npm ci
+npx playwright install chromium
+$env:REPLAY_TEST_URL = "https://your-staging-domain.example/events"
+npx playwright test tests/website.spec.ts
+```
+
+A sample page test can use the included local events app when the environment variable is unset. For other pages, the URL is required. The Playwright browser is fresh. An authenticated workflow needs your own staging setup. Session exports contain no sign-in state.
+
+For a recorded flow, review each selector and map any step-* placeholders to the intended controls. Positions are zero-based within the generated CSS selector and can change between builds. Set synthetic inputs such as `$env:RG_FIELD_1 = "Design"` according to the generated step numbers. Add an assertion for the expected end state. Only after reviewing the actions on an isolated test build, set `$env:REPLAY_ACTIONS_REVIEWED = "1"` in that PowerShell window and rerun the test. Do not use real accounts or chargeable transactions.
+
+## Connect an instrumented test checkout
 
 The integration module supports four fields and three outcomes. The application owner explicitly reports each step, with user consent. It attaches no listeners and makes no requests to a recording service.
 
-Copy `integration.js`, `trace.js`, `core.js`, `policy.js` and the `vendor` directory from `web` to the same directory in your own test application. Preserve the included licenses. Serve them over HTTP or HTTPS. Call the adapter from the corresponding existing application callbacks.
+Copy `integration.js`, `audit.js`, `trace.js`, `core.js`, `policy.js` and the `vendor` directory from `web` to the same directory in your own test application. Preserve the included licenses. Serve them over HTTP or HTTPS. Call the adapter from the corresponding existing application callbacks.
 
 ```js
 import {createCheckoutCapture} from './replayguard/integration.js'
@@ -33,7 +52,7 @@ Set `REPLAY_BASE_URL` to the staging origin and `REPLAY_CHECKOUT_PATH` to a path
 
 ## General event monitor
 
-Copy `web/monitor.js` and `web/trace.js` together. Start only after explicit agreement on an authorized test page.
+Copy `web/monitor.js`, `web/audit.js` and `web/trace.js` together. Start only after explicit agreement on an authorized test page.
 
 ```js
 import {monitorPage} from './replayguard/monitor.js'
@@ -50,10 +69,10 @@ Choose login, checkout, profile or other. Call `monitor.assert(false)` on the re
 
 The monitor observes the first input event per control, button clicks, submit and validation events, JavaScript errors, unhandled promise rejections and fetch calls through the instrumented window. A button with no detected response for 2.4 seconds can be flagged even if working. Fetch responses from 400 through 599 are errors. XHR, cached fetch references, other frames, workers and full renderer crashes are outside this monitor. The Playwright scaffold listens for crash events from outside the page. The crash example on the dashboard is sample data.
 
-## Chrome recorder
+## Record a flow in Chrome
 
-1. Download the Chrome ZIP in Tools and extract it. Use Chrome's Manage Extensions screen, developer mode and Load unpacked. Select the directory containing manifest.json.
+1. Download the Chrome ZIP in Websites → Browser recording and extract it. Use Chrome's Manage Extensions screen, developer mode and Load unpacked. Select the directory containing manifest.json.
 2. Open an authorized test page. Choose a page category, confirm permission and start. Keep that tab open and stop before navigation.
 3. Open the extension again and stop. The first error can end a recording automatically. Inspect the JSON, download the report or scaffold and discard the recording when done.
-4. Import the JSON in Sessions. The timeline shows event types and time. Review the suggested test IDs, map them to staging selectors and set `REPLAY_TEST_URL` before running the scaffold.
+4. Import the JSON under Websites → Browser recording or Sessions. Review the numeric control positions on the timeline and in generated code. An optional address labels the import in this tab.
 

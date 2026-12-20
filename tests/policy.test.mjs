@@ -51,3 +51,20 @@ test('adapter only emits named milestones with approved outcomes',async()=>{
   assert.ok(valid(s))
   assert.ok(allowed(s,'export'))
 })
+
+test('Cedar accepts structured website reports and control positions, blocks extra text',async()=>{
+ const {pageRecording}=await import('../web/audit.js')
+ const {inspectHTML}=await import('../web/inspect.js')
+ const {beginTrace}=await import('../web/trace.js')
+ const s={...pageRecording(inspectHTML('<title>Page</title>'),200,50),site:902}
+ for(const action of ['save','export','test','replay'])assert.equal(allowed(s,action),true)
+ assert.equal(allowed(s,'test',false),false)
+ s.audit.text='page contents'
+ assert.equal(allowed(s,'export'),false)
+ const flow=beginTrace('profile')
+ flow.mark('input',0,0)
+ const log=flow.mark('clean')
+ assert.equal(allowed(log,'save'),true)
+ log.events[1].value='private'
+ assert.equal(allowed(log,'save'),false)
+})

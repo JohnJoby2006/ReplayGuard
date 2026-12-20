@@ -75,7 +75,7 @@ export function createBench(ui){
  }
  function integrations(){
   return pageTitle('Developer tools','Connect a test page, automate browser checks or prepare a bug report.')+`<div class="toolsgrid">
-    ${info('puzzle','Chrome extension','Capture action types and error signals on one authorized page. Unzip the package and load the folder in Chrome’s extension developer mode.',link('Download ZIP','download','ReplayGuard-Chrome.zip')+'<a href="#sessions" class="link">Import capture</a>')}
+    ${info('puzzle','Chrome extension','Check a rendered page or record interactions on an authorized website. Unzip the package and load the folder in Chrome’s extension developer mode.',link('Download ZIP','download','ReplayGuard-Chrome.zip')+'<a href="#sessions" class="link">Import capture</a>')}
     ${info('monitor-smartphone','Browser matrix','Run the Playwright suite on Chrome, Edge, Firefox, WebKit, Pixel 7 and iPhone 13 profiles with npm run test:matrix.',link('Browser config','download','matrix.config.ts')+b('Setup','book-open','matrix'))}
     ${info('git-branch','Continuous integration','The GitHub Actions workflow runs unit tests and browser checks on pushes and pull requests. Install it in the source repository.',link('Workflow YAML','download','replayguard.yml'))}
     ${info('bug','GitHub & Jira','Create a ticket with masked steps, the response, investigation tips and a Playwright test. Review it before submitting.',b('Prepare issue','file-text','pick-issue'))}
@@ -85,8 +85,8 @@ export function createBench(ui){
  }
  function review(v,purpose){
   target=v
-  if(!gate(v,'export'))return
-  const labels={pdf:'Download PDF',json:'Download JSON',report:'Download Markdown',share:'Choose recipient',email:'Review email',issue:'Review issue',trace:'View test scaffold'}
+  if(!gate(v,purpose==='trace'?'test':'export'))return
+  const labels={pdf:'Download PDF',json:'Download JSON',report:'Download Markdown',share:'Choose recipient',email:'Review email',issue:'Review issue',trace:'View Playwright test'}
   dialog('Privacy inspection',`<div class="row spread"><h3>${idOf(v)} · ${cases[v.scenario].title}</h3>${tag('Cedar allowed','green')}</div>
   <p>No typed values, page text, cookies, request headers, tokens or bodies are included. Personal, bank and ID numbers are omitted along with all input values.</p>
   <div class="results row spread"><span>${v.events.length} events</span><span>${masked(v)} masked</span><span>0 raw fields</span></div>
@@ -96,7 +96,7 @@ export function createBench(ui){
  function draft(v,email=false){
   const title=`[${priority(v)}] ${cases[v.scenario].title} · ${idOf(v)}`
   const link=lastShare?.session===v&&lastShare.expires>Date.now()?lastShare.url:null
-  const body=`${priority(v)} severity\n${report(v)}\n\n${link?'Replay: '+link:'Attach the reviewed session JSON for replay.'}\n\nPlaywright ${v.trace?'scaffold':'test'}\n\n~~~ts\n${compile(v)}\n~~~`
+  const body=`${priority(v)} severity\n${report(v)}\n\n${link?'Replay: '+link:'Attach the reviewed session JSON for replay.'}\n\nPlaywright ${v.trace&&!v.audit?'flow test':'test'}\n\n~~~ts\n${compile(v)}\n~~~`
   dialog(email?'Review email':'Review issue',`<h3>${title}</h3><p class="small">Check the destination and submit in your chosen service. Only the content below is prepared.</p>
   ${email?'':`<div class="formrow"><label class="field">GitHub owner/repo<input id="repo" placeholder="owner/project"></label><label class="field">Jira Cloud site<input id="jira" placeholder="your-team.atlassian.net"></label></div>`}
   <textarea id="draft" rows="12" aria-label="Draft content" readonly>${esc(body)}</textarea><div class="row wrapbtn">${b('Copy draft','copy','copy-draft')}${email?b('Open email','mail','mail','primary'):b('Open GitHub','git-branch','github','primary')+b('Copy & open Jira','external-link','jira')}</div>`,true)
@@ -269,10 +269,10 @@ export function createBench(ui){
    }
    case 'copy-url':copy($('#linkurl').value);break
    case 'review':{
-    if(!gate(v,'export'))return
+    if(!gate(v,arg==='trace'?'test':'export'))return
     if(arg==='share')return share(v)
     if(arg==='issue'||arg==='email')return draft(v,arg==='email')
-    if(arg==='trace')return dialog('Playwright scaffold',`<p>Step IDs are placeholders. Add reviewed staging selectors and a result assertion before running.</p><div class="codecard"><pre>${esc(compile(v))}</pre></div>${b('Download scaffold','download','scaffold','primary')}`,true)
+    if(arg==='trace')return dialog('Playwright website test',`<p>${v.audit?(v.audit.source==='sample'?'Run against the included events page with npm start.':'Set REPLAY_TEST_URL to your authorized website. This test checks the rendered document in a fresh browser.'):'Review recorded control positions, replace any step-* placeholders and add an end-state assertion. Set REPLAY_TEST_URL and REPLAY_ACTIONS_REVIEWED=1 only on an isolated test build.'}</p><div class="codecard"><pre>${esc(compile(v))}</pre></div>${b('Download .spec.ts','download','scaffold','primary')}`,true)
     if(arg==='json')download(idOf(v)+'.json',JSON.stringify(v,null,2),'application/json')
     if(arg==='report')download(idOf(v)+'.md',report(v),'text/markdown')
     if(arg==='pdf')download(idOf(v)+'.pdf',reportPDF(v),'application/pdf')

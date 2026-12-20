@@ -1,21 +1,51 @@
+import {flowSelectors} from './trace.js'
 import {valid,fields,isField,idOf,cases,makeCode} from './core.js'
 export const frameworks={playwright:['Playwright','spec.ts'],cypress:['Cypress','cy.js'],selenium:['Selenium','py'],puppeteer:['Puppeteer','mjs']}
 export function traceCode(s){
  if(!valid(s)||!s.trace)throw Error('Invalid trace')
+ if(s.audit){
+   const sample=s.audit.source==='sample'
+   return `import { test, expect } from '@playwright/test';
+
+// Point this at a public page you may test. No address is saved in the report.
+test('${idOf(s)} · rendered page checks', async ({ page }) => {
+  const url = process.env.REPLAY_TEST_URL${sample?" || 'http://127.0.0.1:4173/sample.html'":""};
+  test.skip(!url, 'Set REPLAY_TEST_URL to your authorized page.');
+  const errors: string[] = [];
+  page.on('pageerror', () => errors.push('JavaScript error'));
+  page.on('crash', () => errors.push('Page crash'));
+  const response = await page.goto(url!, { waitUntil: 'domcontentloaded' });
+  expect(response?.ok(), 'Page should return a successful response').toBeTruthy();
+  await expect.soft(page).toHaveTitle(/\\S/);
+  await expect.soft(page.locator('html')).toHaveAttribute('lang', /\\S/);
+  await expect.soft(page.locator('meta[name="viewport" i]').first()).toHaveAttribute('content', /\\S/);
+  await expect.soft(page.locator('h1').first()).toBeAttached();
+  await expect.soft(page.locator('img:not([alt])')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+`
+ }
+ const controls=s.events.map(({key,pos},i)=>{
+   if(!['input','click','submit'].includes(key))return ''
+   if(key==='submit')return '  // Verify the expected result of the preceding form action.'
+   const locator=pos===undefined?`page.getByTestId('step-${i}')`:`page.locator('${flowSelectors[key]}').nth(${pos})`
+   return key==='click'?`  await ${locator}.click();`:`  await ${locator}.fill(process.env.RG_FIELD_${i} || 'synthetic');`
+ }).filter(Boolean).join('\n')
  return `import { test, expect } from '@playwright/test';
 
-// Review step IDs and assertions on an isolated test build before running.
-// The recording contains no page content, URLs or real selectors.
+// Review every control index and any step-* placeholders before enabling.
+// Use only an isolated, non-charging test instance. Inputs are synthetic.
 test('${idOf(s)} · ${cases[s.scenario].title}', async ({page}) => {
   const url = process.env.REPLAY_TEST_URL;
-  test.skip(!url, 'Set REPLAY_TEST_URL to your authorized test build.');
+  test.skip(!url || process.env.REPLAY_ACTIONS_REVIEWED !== '1', 'Review actions and set REPLAY_TEST_URL and REPLAY_ACTIONS_REVIEWED=1.');
   const failures: string[] = [];
   page.on('pageerror', () => failures.push('script'));
   page.on('crash', () => failures.push('crash'));
   page.on('response', r => { if (r.status() >= 400) failures.push('http'); });
   await page.goto(url!);
-${s.events.map(({key},i)=>key==='click'?`  await page.getByTestId('step-${i}').click();`:key==='input'?`  await page.getByTestId('step-${i}').fill('synthetic');`:key==='submit'?`  // Confirm submission at step ${i}.`:'').filter(Boolean).join('\n')}
-  await expect(page.getByTestId('result')).toBeVisible();
+${controls}
+  // Add a page-specific assertion for the intended end state.
+  await expect(page.locator('body')).toBeVisible();
   expect(failures).toEqual([]);
 });
 `

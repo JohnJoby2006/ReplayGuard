@@ -1,8 +1,8 @@
 {
  "manifest_version":3,
  "name":"ReplayGuard · QA recorder",
- "description":"Record coarse QA milestones on one authorized test page. No form values, page text or URLs.",
- "version":"2.0.0",
+ "description":"Check page structure or record a flow on an authorized tab. Reports exclude typed values, URLs and page text.",
+ "version":"3.0.0",
  "permissions":["activeTab","scripting","storage"],
  "background":{"service_worker":"worker.js","type":"module"},
  "action":{"default_popup":"popup.html","default_title":"ReplayGuard"}

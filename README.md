@@ -1,12 +1,22 @@
 # ReplayGuard
 
-**Turn a checkout bug into a repeatable test while keeping typed values out of the recording.** Built by team culprits for Winter Hacks 2026.
+**Check a website, replay a masked browser interaction and turn it into a Playwright test.** Built by team culprits for Winter Hacks 2026.
 
 ## Run it
 
 Use Node.js 24. Extract this project, open a terminal in the directory with package.json and run `npm start`. Visit [ReplayGuard](http://127.0.0.1:4173/). No cloud credentials or npm installation are required to run the demo or unit tests. The development server binds only to loopback and uses a single local Admin identity. Never expose it as a multi-user service.
 
-1. Open **Overview → Replay latest error** or search Sessions for RG-1048. Try **New capture** to record a checkout with dummy data.
+## Test a website
+
+1. Open [Websites](http://127.0.0.1:4173/#websites). Try **Try sample page** for a local events page. To check your own public site, enter a public HTTPS address, confirm permission and choose **Run page check**. Use a public path without credentials, sensitive identifiers, query strings or fragments.
+2. Review the HTTP response, elapsed time, page structure and image alt attributes. The server makes an anonymous GET and reads up to 512 KiB of the first HTML document. It can follow three same-host redirects, allowing a change of www prefix. It never follows links or submits forms. A 12-second timeout, login requirement or network policy can prevent inspection. This is a basic structural check. It cannot establish accessibility compliance or verify every interaction.
+3. For a local site, a page requiring sign-in or a JavaScript application, choose **Browser recording**. Extract the included Chrome extension ZIP and load the folder with manifest.json using Chrome's Manage extensions → Developer mode → Load unpacked. Open your authorized test page, confirm permission in ReplayGuard and choose **Check rendered page** or **Start recording**. Stop before leaving the page. Review and download the session JSON, then select **Import recording**. The rendered check has no HTTP status. Use a fresh capture for each page.
+4. Select **Page test** or **Playwright test** and review the metadata before downloading the spec. Run it separately with Playwright. See [the integration guide](docs/INTEGRATION.md) for Windows commands and flow setup.
+5. Return to **Website history** or **Sessions** to find results. Public URLs go to the checking server and target. They stay out of reports, saved sessions and generated tests. **Remember this address on this device** saves the address separately in browser storage for repeat checks. Otherwise it stays in tab memory until reload. A random number identifies the page in the session. Removing its last session also removes a remembered address. Browser recordings can be imported without giving ReplayGuard any address.
+
+## Try the Forma sandbox
+
+1. Open **Overview → Replay latest error** or search Sessions for RG-1048. Try **New capture → Forma demo** to record a checkout with dummy data.
 2. In **Investigate**, choose **Compare outcomes** to compare a payment failure with the simulated fix. **Minimize steps** checks shorter paths by removing one event per trial. **Repair a selector** suggests a verified role-based fallback on a checkout variant with a changed button ID.
 3. Choose **Generate test**, then Playwright, Cypress, Puppeteer or Selenium. **Reproduce result** expects the observed response. **Check the fix** expects a successful payment. **Run check** runs an equivalent check on the built-in form. Run the downloaded code separately with its named framework.
 4. Open **Export** and inspect the exact event metadata before downloading JSON, Markdown or a PDF. **Privacy** shows live AWS open-source Cedar decisions.
@@ -18,7 +28,7 @@ The Forma checkout supports four named fields and HTTP 200, 500 or 504. It never
 
 The studio uses the bundled [AWS open-source Cedar engine](https://github.com/cedar-policy/cedar) via WebAssembly before saving, exporting and generating a test. The browser export switch applies to this studio. The extension uses its own fixed schema and review. Timing, page category and outcome are still sensitive metadata. Use authorized test environments and synthetic data.
 
-Sessions and saved tests are stored in the current browser profile. Delete recordings from Sessions to remove them and associated tests. **My recordings** excludes the labeled demo samples. Dashboard groups match source category, page type, failure type and status. Similar errors can have different causes. Average reproduction time counts completed in-browser reproduction runs.
+Sessions and saved tests are stored in the current browser profile. Delete recordings from Sessions to remove them and associated tests. **My recordings** excludes the labeled demo samples. Dashboard groups match source category, page type, failure type, status and the local website identifier when present. Similar errors can have different causes. Average reproduction time counts completed in-browser reproduction runs.
 
 The board stores a masked snapshot for all team members. Separate read-only links are scoped to one recipient for 1, 24 or 168 hours. Revocation blocks future opens. Previously viewed data and downloads cannot be recalled. A display name on a bug is an assignment label. Site access and matching Team roles are separate. Admins manage roles and alerts. Developers assign, resolve and share. Testers report and review. Ticket and email drafts require human review and submission. Keep private links out of public tickets.
 

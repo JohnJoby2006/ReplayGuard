@@ -5,11 +5,11 @@ select,button{background:#252637;color:#fff;padding:10px;border-radius:9px;borde
 button:disabled{opacity:.45;cursor:default}#start,#json{background:#7751ed;border-color:#966eff}#stop{color:#ff8898}pre{overflow:auto;max-height:130px;background:#0c0d13;padding:10px;font-size:12px}#info{color:#89deb9}input{accent-color:#9c7cff}
 </style></head><body><h1><img src="logo.svg" width="28" alt="">ReplayGuard</h1>
 <p id="info" role="status">Checking recording…</p>
-<section id="startBlock" hidden><p>Record one test page until the first error or manual stop. We keep event types, times, page category and HTTP error codes. Typed values and URLs stay out.</p>
+<section id="startBlock" hidden><p>Record one test page until the first error or manual stop. We keep event types, control positions, timing and HTTP error codes. A rendered check collects page structure counts and flags. Typed values and URLs stay out.</p>
 <label>Page category<select id="page"><option>other</option><option>login</option><option>profile</option><option>checkout</option></select></label>
 <label><input type="checkbox" id="consent"> I have permission to record this test page and consent to capture.</label>
-<button id="start" disabled>Start recording</button></section>
+<button id="inspect" disabled>Check rendered page</button><button id="start" disabled>Start recording</button></section>
 <button id="stop" hidden>Stop recording</button>
 <section id="review" hidden><strong>Privacy inspection</strong><pre id="summary"></pre><p>Review the data before downloading. Import JSON in ReplayGuard under Sessions.</p>
-<button id="json">Download session JSON</button><button id="md">Download report</button><button id="spec">Playwright scaffold</button></section>
+<button id="json">Download session JSON</button><button id="md">Download report</button><button id="spec">Playwright test</button></section>
 <button id="clear" hidden>Discard recording</button><script type="module" src="popup.js"></script></body></html>
