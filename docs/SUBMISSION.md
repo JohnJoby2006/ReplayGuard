@@ -1,27 +1,20 @@
-# ReplayGuard
+# ReplayGuard · Team culprits
 
-**Team culprits**  
-John Joby C · Daniel J · Kavin M  
+**Privacy-preserving bug reproduction and automated testing**  
 Winter Hacks 2026 · Bharat Builds Tour
 
-## Short pitch
+QA teams often receive a vague report that a payment failed. Developers need the sequence of actions and the observed result. A recording that includes form contents or authentication data can expose the customer.
 
-ReplayGuard turns a checkout failure into a repeatable Playwright test while keeping the customer’s typed information out of the recording.
+ReplayGuard records an approved vocabulary of events and their timing. A tester can reproduce a failure using synthetic values, reduce it to the required actions, compare a simulated fix and export a regression test. The privacy inspector shows exactly what a session contains.
 
-## Problem
+The dashboard groups related errors and measures timings. A team can assign a bug, prepare a reviewed ticket and share a time-limited snapshot with a selected workspace member. The Chrome recorder captures opt-in event timelines on authorized pages. External pages need reviewed selectors to turn a scaffold into a working Playwright test.
 
-A shopper reports that checkout failed. A screenshot might show the final message, but it leaves a tester guessing about the preceding actions. A screen recording can expose the shopper’s email or payment details. QA teams need to reproduce the failure without asking for that information.
+## AWS
 
-## What we built
+The bundled AWS open-source Cedar engine runs through WebAssembly. It decides whether the studio can save, export or generate a test based on the validated event shape and export setting. Privacy shows live permit and deny examples. The core demo runs locally with Node.js 24. Hosted team records use a Worker and D1. Amazon Bedrock is an optional adapter.
 
-ReplayGuard records only approved event names and their timing, plus the session details and outcome. A developer can scrub through the reconstructed checkout, jump directly to the failed request and inspect which fields were omitted. The tool exports a masked session, a Markdown bug report and a Playwright TypeScript test using synthetic values.
+## Reproduce the result
 
-The first test mode checks whether the bug is reproducible. The second changes the assertion to require a successful checkout. In the walkthrough, a simulated 500 response first passes the reproduction test, then fails the regression check. Switching the same flow to a simulated 200 demonstrates the expected fix.
+Run `npm start` and open [the dashboard](http://127.0.0.1:4173/). Open RG-1048 or capture a fresh HTTP 500. Under Investigate, run Minimize steps and Compare outcomes. The checkout fixture should reach HTTP 500 after five required actions. The corrected simulation should return 200 with a success message.
 
-## Where AWS fits
-
-We use AWS open-source Cedar through the bundled WebAssembly engine. The application validates recording structure and passes the resulting facts to Cedar. Its policy controls saves, downloads and test generation. The Privacy view evaluates live authorization requests, including a synthetic example containing a raw input value. Turning off exports changes the relevant decisions from Allow to Deny. All of this runs locally.
-
-## Scope
-
-The demonstration supports one checkout flow with four fields, eight milestones and three simulated outcomes. An opt-in adapter allows a compatible test checkout to supply the same milestones. The prototype does not process real payments. The next step is to add more application templates and server-side enforcement for shared workspaces.
+The checkout is a controlled fixture. Value-specific bugs and backend dependencies need separate investigation. The reducer tries one omission at a time. It cannot guarantee a global minimum. All diagnostic suggestions require verification.

@@ -1,13 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
-import {initSync} from '../dist/vendor/cedar_wasm.js'
-import {seeds, valid} from '../dist/core.js'
+import {initSync} from '../web/vendor/cedar_wasm.js'
+import {seeds, valid} from '../web/core.js'
 
 // Load the same bytes as the browser without an HTTP server.
-initSync({module:await readFile(new URL('../dist/vendor/cedar_wasm_bg.wasm',import.meta.url))})
-const {allowed,boot}=await import('../dist/policy.js')
-const {createCheckoutCapture}=await import('../dist/integration.js')
+initSync({module:await readFile(new URL('../web/vendor/cedar_wasm_bg.wasm',import.meta.url))})
+const {allowed,boot}=await import('../web/policy.js')
+const {createCheckoutCapture}=await import('../web/integration.js')
 test('Cedar engine executes locally',async()=>assert.equal(await boot,'4.16.0'))
 test('only configured actions may operate on a safe shape',()=>{
   for(const action of ['save','export','test','replay'])assert.equal(allowed(seeds()[0],action),true)

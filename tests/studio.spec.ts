@@ -13,6 +13,7 @@ test('capture, sanitize, export, reproduce and verify a simulated fix',async ({p
   await page.getByRole('button',{name:'Export',exact:true}).click()
   const pending=page.waitForEvent('download')
   await page.getByRole('button',{name:'Session JSON'}).click()
+  await dialog.getByRole('button',{name:'Download JSON'}).click()
   const stream=await (await pending).createReadStream()
   let body=''
   for await(const bytes of stream)body+=bytes
@@ -29,7 +30,7 @@ test('capture, sanitize, export, reproduce and verify a simulated fix',async ({p
 })
 test('phone layout and event navigation',async({page})=>{
   await page.setViewportSize({width:390,height:844})
-  await page.goto('/')
+  await page.goto('/#session/1048')
   await page.getByRole('button',{name:/Card number entered/}).click()
   await expect(page.locator('#clock')).toHaveText('00:06')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true)

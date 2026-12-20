@@ -7,5 +7,5 @@
 import {mountCheckout} from './checkout.js'
 import {cases} from './core.js'
 const name = new URLSearchParams(location.search).get('scenario')
-mountCheckout(document.querySelector('#store'),Object.hasOwn(cases,name)?name:'failure')
+mountCheckout(document.querySelector('#store'),['success','failure','timeout'].includes(name)?name:'failure')
 </script></body></html>

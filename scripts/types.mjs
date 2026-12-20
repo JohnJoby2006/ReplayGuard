@@ -1,0 +1,1 @@
+export const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2','.wasm':'application/wasm','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain','.zip':'application/zip','.yml':'text/yaml','.ts':'text/plain'}

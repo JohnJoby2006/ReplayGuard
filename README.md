@@ -1,83 +1,57 @@
 # ReplayGuard
 
-**Reproduce checkout failures without recording what a customer typed.**
+**Turn a checkout bug into a repeatable test while keeping typed values out of the recording.** Built by team culprits for Winter Hacks 2026.
 
-Team culprits · Winter Hacks 2026 · John Joby C, Daniel J and Kavin M
+## Run it
 
-ReplayGuard turns a short checkout recording into an interactive timeline, a redacted bug report and a Playwright test. Its AWS component is the open-source Cedar authorization engine, compiled to WebAssembly and executed in the browser. The local demo needs no AWS credentials or cloud resources.
+Use Node.js 24. Extract this project, open a terminal in the directory with package.json and run `npm start`. Visit [ReplayGuard](http://127.0.0.1:4173/). No cloud credentials or npm installation are required to run the demo or unit tests. The development server binds only to loopback and uses a single local Admin identity. Never expose it as a multi-user service.
 
-## Launch locally
+1. Open **Overview → Replay latest error** or search Sessions for RG-1048. Try **New capture** to record a checkout with dummy data.
+2. In **Investigate**, choose **Compare outcomes** to compare a payment failure with the simulated fix. **Minimize steps** checks shorter paths by removing one event per trial. **Repair a selector** suggests a verified role-based fallback on a checkout variant with a changed button ID.
+3. Choose **Generate test**, then Playwright, Cypress, Puppeteer or Selenium. **Reproduce result** expects the observed response. **Check the fix** expects a successful payment. **Run check** runs an equivalent check on the built-in form. Run the downloaded code separately with its named framework.
+4. Open **Export** and inspect the exact event metadata before downloading JSON, Markdown or a PDF. **Privacy** shows live AWS open-source Cedar decisions.
+5. In **Overview**, select a bug group, assign it and save a shared snapshot to **Team**. Use **Tools** for the extension, CI and cross-browser configuration.
 
-Use Node.js 20 or newer. Extract the project folder and run the following command from that folder.
+## Scope and privacy
 
-```sh
-npm start
-```
+The Forma checkout supports four named fields and HTTP 200, 500 or 504. It never sends a real payment. A replay reconstructs the fixture with masks. Value-dependent bugs and live backend behavior require further investigation. General page recordings show event timelines. Their Playwright scaffolds require reviewed selectors.
 
-Open [ReplayGuard on this computer](http://127.0.0.1:4173). The front end, font, images, icons and Cedar module are included in the archive. No package installation is needed to view the app. Opening the HTML directly from disk will prevent the browser from loading the modules.
+The studio uses the bundled [AWS open-source Cedar engine](https://github.com/cedar-policy/cedar) via WebAssembly before saving, exporting and generating a test. The browser export switch applies to this studio. The extension uses its own fixed schema and review. Timing, page category and outcome are still sensitive metadata. Use authorized test environments and synthetic data.
 
-## Try it in one minute
+Sessions and saved tests are stored in the current browser profile. Delete recordings from Sessions to remove them and associated tests. **My recordings** excludes the labeled demo samples. Dashboard groups match source category, page type, failure type and status. Similar errors can have different causes. Average reproduction time counts completed in-browser reproduction runs.
 
-1. Press Play in the opening recording or select a timeline event. Watch the masked fields and the payment response.
-2. Choose **New capture**, select a simulated 500, 504 or 200 response, then **Fill test data** and **Pay**. Only use synthetic inputs.
-3. Open **Privacy log** and download **Export → Session JSON**. The data contains field identities and times. There are no field values, headers or request bodies.
-4. Open **Privacy**. Cedar allows a masked record and denies the example containing a raw value. Switch exports off, check the two changed decisions, then switch exports back on.
-5. In a failed session, select **Generate test → Run check**. The result should pass because the recorded failure is reproducible.
-6. Select **View code → Check the fix → Run check**. The same failure now fails the success assertion. Select **Try fixed response** to rerun with a simulated 200.
-7. Download the TypeScript test. **Test suite** keeps the selected modes for later use in this browser.
+The board stores a masked snapshot for all team members. Separate read-only links are scoped to one recipient for 1, 24 or 168 hours. Revocation blocks future opens. Previously viewed data and downloads cannot be recalled. A display name on a bug is an assignment label. Site access and matching Team roles are separate. Admins manage roles and alerts. Developers assign, resolve and share. Testers report and review. Ticket and email drafts require human review and submission. Keep private links out of public tickets.
 
-The built-in check drives a second instance of the local checkout. The downloaded test runs separately under Playwright. The payment response comes from a local stub. There is no payment processor or live charge.
-
-## Run the tests
-
-The unit tests use Node and the same Cedar binary shipped with the browser app.
+## Tests and CI
 
 ```sh
 npm test
-npm run check:cedar
-```
-
-For the Playwright suite, install the development dependency and Chromium first. The configuration starts the local server automatically. Three generated specifications cover the bundled scenarios. Two more tests cover the application flow and phone layout.
-
-```sh
 npm ci
 npx playwright install chromium
 npm run test:e2e
 ```
 
-To try a downloaded regression test, put it under `tests/`. A regression specification for a failed recording is expected to fail until the response is fixed. In Windows PowerShell, this example changes only the fixture for that run.
+For six profiles use a runner with Chrome and Edge installed, then run the following commands.
 
-```powershell
-$env:REPLAY_SCENARIO = "success"
-npx playwright test tests/rg-1048-regression.spec.ts
-Remove-Item Env:REPLAY_SCENARIO
+```sh
+npx playwright install chromium firefox webkit
+npm run test:matrix
+npx playwright show-report
 ```
 
-On macOS or Linux, use `REPLAY_SCENARIO=success npx playwright test tests/rg-1048-regression.spec.ts`. Run reproduction specs without that override.
+The matrix uses Chrome, Edge, Firefox, WebKit and emulated Pixel 7 and iPhone 13 profiles. Place reviewed Playwright files in `tests/`. A regression test deliberately fails on the broken fixture. Set `REPLAY_SCENARIO=success` to simulate the fix. The separate Cypress, Selenium and Puppeteer exports target the local checkout. Use their own test environments. For a fixed run change their fixture URL to `?scenario=success` or use a matching isolated checkout.
 
-## What runs where
+The GitHub Actions workflow in `.github/workflows/replayguard.yml` runs tests on pushes, pull requests and manual triggers when installed in a repository with Actions enabled. The Chrome ZIP is in `web/downloads/`. Rebuild with `node scripts/extension.mjs` on a machine with the zip command.
 
-| Component | Purpose |
-| --- | --- |
-| [Recorder and compiler](dist/core.js) | Accept eight approved event names, validate the sequence and generate TypeScript and Markdown |
-| [Cedar gateway](dist/policy.js) | Ask Cedar to authorize saves, exports and test generation |
-| [WebAssembly](dist/vendor) | Execute the bundled, unmodified Cedar 4.16.0 web package locally |
-| [Checkout](dist/checkout.js) | Provide a deterministic local checkout and reconstruct the masked states |
-| [Studio](dist/app.js) | Drive the session player, timeline, report exports, test suite and policy controls |
-| [Integration module](dist/integration.js) | Let an opt-in test checkout emit the supported milestones |
-| [Playwright fixture](dist/checkout.html) | Give downloaded tests a repeatable target |
+## Server and optional providers
 
-## Privacy and limits
+The local database is `.rg-data/workspace.sqlite`. The private deployment runs a Worker with a D1 binding named `DB` and migrations under `drizzle/`. Its authentication layer must verify and supply `oai-authenticated-user-id` and `oai-authenticated-user-email`. Never trust client-supplied identity headers. Initialize the workspace while the site is owner-only. Set `RG_OWNER_EMAIL` to restrict first sign-in if needed. `npm run build` embeds web assets into `dist/server/index.js`. The included database schema uses drizzle-kit 0.31.4 and drizzle-orm 0.44.4 for migration development only.
 
-- The recorder accepts the first occurrence of each approved field, the payment action and its outcome. It never stores DOM snapshots, typed values, authentication data, HTTP bodies, request headers or screenshots.
-- Time, event order and outcome are metadata. A session can still be sensitive. The demo uses local storage and no account login. Anyone with access to the browser profile could access saved recordings. Delete a local recording from **Sessions** to remove it and its linked tests.
-- The player shows a reconstruction of the Forma checkout. It does not watch arbitrary tabs. An imported checkout is mapped to the same visual template. Value-specific bugs, layout differences and unmodeled actions will not be reproduced.
-- Cedar evaluates metadata supplied by the local application. The client policy can reduce accidental disclosure. Production authorization requires independent enforcement on a trusted service. Missing or broken policy initialization blocks new saves, test generation and exports.
-- Error hints are deterministic suggestions tied to simulated status codes. They do not establish a server-side root cause.
-- [Integration guide](docs/INTEGRATION.md) · [Hackathon write-up](docs/SUBMISSION.md) · [Demo guide](docs/DEMO.md) · [Third-party notices](licenses/README.md)
+Configure secrets only in a trusted server environment. Never commit them to the repository.
 
-## AWS open-source reference
+- For Amazon Bedrock Converse set `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION` and `BEDROCK_MODEL_ID` for an accessible model. Enable Bedrock in chat. The studio sends the masked session and selected question category to its server. Bedrock receives selected facts and the question category. The original typed question stays in the browser. Responses are hypotheses for review.
+- For automatic email alerts set `RESEND_API_KEY`, `ALERT_FROM` and `ALERT_TO` with an approved sender and destination. An Admin must enable delivery in Team. A first board save for a critical group, including demo groups, can then trigger an email. Leave delivery off while rehearsing.
 
-[AWS announcement of Cedar](https://aws.amazon.com/about-aws/whats-new/2023/05/cedar-open-source-language-access-control/) · [Cedar source](https://github.com/cedar-policy/cedar) · [Cedar WebAssembly bindings](https://www.npmjs.com/package/@cedar-policy/cedar-wasm)
+Provider calls can incur usage costs. Without credentials the assistant uses local troubleshooting rules and email uses reviewed drafts. Adapter tests mock both providers. The AWS component for the hackathon is Cedar, which runs locally. No AWS cloud deployment is included.
 
-For static hosting, serve the contents of `dist/` from one origin. Serve JavaScript modules as JavaScript and the Cedar binary as `application/wasm`. The project uses the hackathon’s local AWS open-source path. No AWS cloud deployment is required for this configuration.
+[Integration guide](docs/INTEGRATION.md) · [Demo](docs/DEMO.md) · [Submission draft](docs/SUBMISSION.md) · [Third-party notices](licenses/README.md)

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {seeds,valid,makeCode,report,recorder,masked,stamp,fields} from '../dist/core.js'
+import {seeds,valid,makeCode,report,recorder,masked,stamp,fields} from '../web/core.js'
 test('all examples have four protected fields and valid timing',()=>{
   for(const s of seeds()){
     assert.ok(valid(s))

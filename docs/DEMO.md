@@ -1,22 +1,15 @@
-# Demo guide
+# ReplayGuard demo · 2 minutes 35 seconds
 
-The accompanying walkthrough is about 77 seconds long. It uses recorded browser footage, on-screen captions and an original instrumental soundtrack. This script is optional if the team wants to record a spoken version.
+Use synthetic inputs and keep alerts disabled. Keep email addresses and link tokens off screen.
 
-## John · Problem and capture
+| Time | Show | Say |
+| --- | --- | --- |
+| 0:00–0:15 | Overview and checkout failure group | A customer reports a failed payment. QA needs the sequence that triggered it. A screen recording could expose personal details. |
+| 0:15–0:40 | New capture, simulated HTTP 500, synthetic inputs, Pay | The sandbox keeps named events, timing and the response. The failed checkout opens a replay. |
+| 0:40–1:00 | Select a timeline event, Export, Session JSON | Here is the exact metadata we can export. Typed values, page text, request bodies and cookies are excluded. |
+| 1:00–1:25 | Privacy, Run checks, View Cedar policy | The AWS open-source Cedar engine runs in this browser. This test recording containing a raw value is denied. |
+| 1:25–1:47 | Overview, Replay latest error, Investigate, Minimize steps | ReplayGuard reruns the sandbox while removing events. Nine trials show that four fields and submit are required for this fixture. |
+| 1:47–2:12 | Investigate, Compare outcomes | The same inputs fail against the original response. With a simulated fix, both status and confirmation pass. |
+| 2:12–2:35 | Generate test, Check the fix, choose a framework | The team can keep the expected result as a regression test in CI without copying a customer's form values. |
 
-A customer tells us their payment failed. We need to see what happened, but asking for a screen recording could expose their card details. In ReplayGuard I’ll select an internal server error, fill synthetic inputs and press Pay. We can see exactly where the checkout stopped.
-
-## Daniel · Replay and AWS
-
-Watch the replay. The fields appear in order, and each shows a fixed mask. The privacy log confirms which values were omitted. We use the AWS open-source Cedar engine in the browser. Here it allows a masked recording and denies one containing a raw field value. When I turn exports off, Cedar blocks the download and test generator. I’ll turn them back on for the test.
-
-## Kavin · Automated testing
-
-ReplayGuard generates a Playwright test using fresh synthetic inputs. The local reproduction check passes because we got the expected 500. Now I’ll require a successful checkout. This time the check fails. With the simulated fix, we get a 200 and a confirmation, so it passes. We can download the test and keep it in our regression suite.
-
-## Before submitting
-
-- Verify the team’s student profiles and the event’s current requirements.
-- Use the source package for a repository accessible to judges. Exclude dependencies, credentials and personal recordings.
-- Supply the repository link, the project write-up and a viewable demo video under three minutes. Check link accessibility from a signed-out browser.
-- Confirm the team roster before the final submission.
+Open the local app or the private site as its owner. Share the repository and recording through the event form.
