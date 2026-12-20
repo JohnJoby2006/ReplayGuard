@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forma · ReplayGuard test fixture</title><link rel="icon" href="./assets/logo.svg">
+<link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./checkout.css"></head>
+<body class="fixture"><main><div class="notice">Sandbox checkout · Use test data only. No real transactions.</div><div class="shopbox" id="store"></div></main>
+<script type="module">
+import {mountCheckout} from './checkout.js'
+import {cases} from './core.js'
+const name = new URLSearchParams(location.search).get('scenario')
+mountCheckout(document.querySelector('#store'),Object.hasOwn(cases,name)?name:'failure')
+</script></body></html>
