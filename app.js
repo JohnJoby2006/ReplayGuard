@@ -287,7 +287,7 @@ function showList(){
     <div class="select"><select aria-label="Filter by result" id="status"><option>All results</option><option>Errors</option><option>Successes</option></select>${I('chevron-down',16)}</div>
   </div>
   <div id="listing"></div></section>
-  <p class="small note">Demo sessions use sample data. Recordings stay local unless you share a snapshot. Times are shown in IST.</p>
+  <p class="small note">Demo sessions use sample data. Recordings stay in this browser. Times are shown in IST.</p>
   <input type="file" accept=".json,application/json" hidden id="file">`
   $('#search').oninput=rows;$('#status').onchange=rows
   $('#file').onchange=importFile
@@ -486,7 +486,7 @@ function confirmRemove(kind,n){
   pop(kind==='remove'?'Remove test?':'Delete '+idOf(item)+'?',`<div class="dialogbody"><p>${kind==='remove'?'Remove this test from your suite. Its recording will stay available.':'This removes the local recording and its saved tests from this browser.'}</p><div class="row foot">${btn('Cancel','','close')}${btn(kind==='remove'?'Remove test':'Delete recording','trash-2','confirm-'+kind+':'+n,'danger')}</div></div>`)
 }
 function profile(){
-  pop('Workspace',`<div class="dialogbody help"><div class="row"><span class="avatar">JJ</span><div><h3>${access.role==='Admin'?'John Joby C':esc(access.role)}</h3><p>Team culprits · Winter Hacks</p></div></div>
+  pop('Workspace',`<div class="dialogbody help"><div class="row"><span class="avatar">RG</span><div><h3>${access.role==='Admin'?'John Joby C':esc(access.role)}</h3><p>Public demo · Team culprits · Winter Hacks</p></div></div>
     <h3>Browser workspace</h3><p>${userSessions.length} local recordings · ${tests.length} saved tests</p>
     <p>${memory?'Persistent storage is unavailable. Changes last until you close this tab.':'Recordings and tests are saved on this device. Use Export to move a session to another browser.'}</p>
     <div class="row foot">${btn('Privacy settings','shield-check','settings')}</div></div>`)
@@ -534,7 +534,7 @@ document.addEventListener('click',async e=>{
     case 'copy-log':if(gate(s,'export'))copy($('.log code').textContent);break
     case 'export':
       await boot
-      if(gate(s,'export'))popover(anchor,[['pdf','file-down','PDF report'],['json','file-json','Session JSON'],['report','file-text','Bug report (.md)'],['share','share-2','Share replay'],['issue','git-branch','Issue draft']]);break
+      if(gate(s,'export'))popover(anchor,[['pdf','file-down','PDF report'],['json','file-json','Session JSON'],['report','file-text','Bug report (.md)'],['issue','git-branch','Issue draft']]);break
     case 'pdf':case 'json':case 'report':case 'share':case 'issue':bench.review(s,act);break
     case 'capture':if(locationKey==='websites')document.getElementById('siteURL').focus();else location.hash='websites';break
     case 'forma':startCapture();break

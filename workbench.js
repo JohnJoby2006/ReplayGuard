@@ -3,15 +3,38 @@ import {compile,minimize} from './generator.js'
 import {priority,groupKey,statusOf,good,pageOf,insights,classify,members,states} from './metrics.js'
 import {reportPDF} from './pdf.js'
 import {mountCheckout} from './checkout.js'
+let demoIssues=[]
 export async function rpc(path,payload){
- const res=await fetch('/api/'+path,payload?{method:'POST',headers:{'Content-Type':'application/json','X-RG':'studio'},body:JSON.stringify(payload)}:{cache:'no-store'})
- const data=await res.json()
+ if(path==='issue'){
+  const {session,state,assignee}=payload
+  if(!valid(session)||!states.includes(state)||!members.includes(assignee))throw Error('Check the recording and assignment.')
+  const signature=groupKey(session)
+  const row={signature,state,assignee,snapshot:JSON.stringify(session),updated:Date.now()}
+  demoIssues=[row,...demoIssues.filter(item=>item.signature!==signature)].slice(0,100)
+  access.issues=demoIssues
+  return {alert:'off'}
+ }
+ // All recordings, issue assignments and replay data stay in this browser.
+ if(path==='workspace')return {role:'Guest',publicDemo:true,people:[],links:[],issues:demoIssues,mailReady:false,alerts:false,aiReady:false,local:false}
+ if(path!=='page')throw Error('Sharing and member management require a private workspace.')
+ if(payload?.consent!==true||typeof payload.url!=='string')throw Error('Confirm you have permission to test this website.')
+ let res,data
+ try{
+  res=await fetch('https://replayguard.statelyglint8.chatgpt.site/api/page',{
+   method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
+   headers:{'Content-Type':'application/json','X-RG':'studio'},
+   body:JSON.stringify({url:payload.url,consent:true}),signal:AbortSignal.timeout(20000)
+  })
+  data=await res.json()
+ }catch{
+  throw Error('The page checker is unavailable. Try again or use Browser recording to check the page in Chrome.')
+ }
  if(!res.ok)throw Error(data.error||'Workspace request failed')
  return data
 }
 export const access={role:'Offline',people:[],links:[],issues:[],local:false}
 export const issueMap=()=>Object.fromEntries(access.issues.map(t=>[t.signature,t]))
-export async function refreshTeam(){Object.assign(access,await rpc('workspace'))}
+export async function refreshTeam(){Object.assign(access,await rpc('workspace'),{issues:demoIssues})}
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const select=(id,rows,active,label)=>`<div class="select"><select id="${id}" aria-label="${label}">${rows.map(v=>`<option ${active===v?'selected':''}>${esc(v)}</option>`).join('')}</select>${I('chevron-down',15)}</div>`
 const $=q=>document.querySelector(q)
@@ -33,7 +56,6 @@ export function createBench(ui){
   ['selectors','scan','Repair a selector','Check a suggested fallback.'],
   ['group','users-round','Assign & track','Manage matching occurrences.'],
   ['issue','git-branch','Create an issue','Review a GitHub or Jira draft.'],
-  ['share','share-2','Share replay','Set an audience and expiry.'],
   ['email','mail','Email report','Review an email draft.']
  ]
  function menu(v){
@@ -47,21 +69,21 @@ export function createBench(ui){
   dialog(cases[v.scenario].title,`<div class="row">${tag(priority(v),priority(v)==='Critical'?'red':'amber')}${tag('/'+pageOf(v))}${tag(items.length+' occurrences')}</div>
   <p>Matching page, error type and status are grouped together. Demo data stays separate.</p>
   <div class="formrow"><label>Assignee${select('who',[...new Set([...members,...who()])],g.assignee,'Assignee')}</label><label>Status${select('state',states,g.state,'Status')}</label></div>
-  <p class="small">Saving adds this masked snapshot and assignment to the team board.${access.alerts&&priority(v)==='Critical'?' New critical reports also notify the configured mailbox.':''}</p>
+  <p class="small">This demo keeps your assignment in this tab until you reload the page.${access.alerts&&priority(v)==='Critical'?' New critical reports also notify the configured mailbox.':''}</p>
   <div class="row wrapbtn">${tester&&g.state?'':b(tester?'Report to team':'Save to board','check','save','primary')}${b('Ask ReplayGuard','sparkles','ask')}${b('Issue draft','git-branch','issue')}</div>
   <h3>Matching sessions</h3><div class="related">${items.map(t=>`<button data-act="bench-open:${t.id}" class="row spread"><span>${idOf(t)} · ${new Date(t.created).toLocaleDateString('en-IN')}</span><span class="row">${stamp(t.events.at(-1).at)} ${I('circle-play',18,'violet')}</span></button>`).join('')||'View the saved snapshot on the team board.'}</div>`)
   if(tester)$('#who').disabled=$('#state').disabled=true
  }
  function team(){
   const admin=access.role==='Admin'
-  return pageTitle('Team workspace','Review assignments, manage access and revoke replay links.',b('Refresh','refresh-cw','refresh'))+`
-  <div class="teaminfo row">${tag(access.role,'violet')}<span>${access.local?'Local workspace · single-user preview':access.role==='Offline'?'Server unavailable. Local tools are still available.':'Private workspace · signed-in members only'}</span></div>
+  return pageTitle('Team workspace','Try assigning a bug, updating its status and reviewing its replay.',b('Refresh','refresh-cw','refresh'))+`
+  <div class="teaminfo row">${tag(access.role,'violet')}<span>${access.local?'Local workspace · single-user preview':access.role==='Offline'?'Server unavailable. Local tools are still available.':'Public demo · Assignments stay in this tab until you reload the page.'}</span></div>
   <section class="panel teamboard"><h2>Team board</h2>
-   ${access.issues.map((g,i)=>`<div class="teamrow row spread"><div><h3>${esc(cases[JSON.parse(g.snapshot).scenario].title)}</h3><p>${esc(g.assignee)} · ${JSON.parse(g.snapshot).demo?'Demo':'Capture'}</p></div>${tag(esc(g.state),g.state==='Resolved'?'green':'')}<div class="row">${b('Review','pencil','edit:'+i)}${b('View','circle-play','view:'+i)}</div></div>`).join('')||`<p class="small">Choose a bug group in Overview and save an assignment. Only reports you add here are visible to other workspace members.</p><a class="link" href="#overview">Browse bug groups</a>`}
+   ${access.issues.map((g,i)=>`<div class="teamrow row spread"><div><h3>${esc(cases[JSON.parse(g.snapshot).scenario].title)}</h3><p>${esc(g.assignee)} · ${JSON.parse(g.snapshot).demo?'Demo':'Capture'}</p></div>${tag(esc(g.state),g.state==='Resolved'?'green':'')}<div class="row">${b('Review','pencil','edit:'+i)}${b('View','circle-play','view:'+i)}</div></div>`).join('')||`<p class="small">Choose a bug group in Overview and save an assignment. Your changes are visible only to you.</p><a class="link" href="#overview">Browse bug groups</a>`}
   </section>
   <div class="privacy-grid">
     <section class="panel teamboard"><h2>Roles & access</h2><p class="small">Admins manage roles and alerts. Developers assign, resolve and share. Testers report and review bugs.</p>
-    <p class="small">${access.local?'This local server uses a single admin. Hosted sites use signed-in member identities.':'Site access is separate. Adding a role does not send an invitation or make the site public.'}</p>
+    <p class="small">${access.local?'This local server uses a single admin. Hosted sites use signed-in member identities.':'Role management is available in private workspaces. The public demo uses sample assignees.'}</p>
     ${access.people.map((p,i)=>`<div class="row spread teamrow"><span>${esc(p.email)}</span>${tag(p.role)}${admin?b('Remove','x','remove:'+i):''}</div>`).join('')}
     ${admin?`<label class="field">Member email<input id="memberMail" type="email" placeholder="name@example.com" autocomplete="off"></label><div class="row wrapbtn">${select('role',['Developer','Tester'],'Developer','Role')}${b('Save role','user-round-plus','role','compact primary')}</div>`:''}
     </section>
@@ -70,7 +92,7 @@ export function createBench(ui){
     <p class="small">${access.mailReady?'Send an email to the configured alert mailbox on the first report in a critical group.':'Use a reviewed email draft. Automatic delivery requires a server mail key, sender and destination.'}</p>
     ${admin&&access.mailReady?b(access.alerts?'Disable email alerts':'Enable email alerts','bell','alerts'):b('Prepare email','mail','prepare')}</section>
     <section class="panel teamboard"><h2>My active links</h2>
-    ${access.links.map((r,i)=>`<div class="row spread teamrow"><div><h3>${esc(r.title)} · ${esc(r.recipient)}</h3><p>Expires ${new Date(r.expires).toLocaleString()}</p></div>${b('Revoke','lock','revoke:'+i)}</div>`).join('')||'<p class="small">Use Investigate on a session to create a member-only replay link.</p>'}</section></div>
+    ${access.links.map((r,i)=>`<div class="row spread teamrow"><div><h3>${esc(r.title)} · ${esc(r.recipient)}</h3><p>Expires ${new Date(r.expires).toLocaleString()}</p></div>${b('Revoke','lock','revoke:'+i)}</div>`).join('')||'<p class="small">Member links are disabled in this public demo. Export a masked session from the replay to share it yourself.</p>'}</section></div>
   </div>`
  }
  function integrations(){
@@ -80,7 +102,7 @@ export function createBench(ui){
     ${info('git-branch','Continuous integration','The GitHub Actions workflow runs unit tests and browser checks on pushes and pull requests. Install it in the source repository.',link('Workflow YAML','download','replayguard.yml'))}
     ${info('bug','GitHub & Jira','Create a ticket with masked steps, the response, investigation tips and a Playwright test. Review it before submitting.',b('Prepare issue','file-text','pick-issue'))}
     ${info('sparkles','Diagnosis & chat',access.aiReady?'Amazon Bedrock is configured. Only approved diagnostic facts and a question category are sent on request.':'Local answers use recorded facts and troubleshooting rules. Configure Amazon Bedrock on the server for model-generated explanations.',b('Ask about a bug','messages-square','pick-ask'))}
-    ${info('shield-check','Privacy & alerts','Cedar checks the session shape before export. Inspect the recording and configure critical bug alerts in Team.','<a class="btn compact" href="#privacy">Privacy</a><a class="btn compact" href="#team">Team settings</a>')}
+    ${info('shield-check','Privacy & alerts','Cedar checks the session shape before export. Inspect the recording or prepare an email draft in Team.','<a class="btn compact" href="#privacy">Privacy</a><a class="btn compact" href="#team">Team settings</a>')}
     </div>`
  }
  function review(v,purpose){

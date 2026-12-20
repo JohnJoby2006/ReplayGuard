@@ -1,9 +1,0 @@
-{
- "manifest_version":3,
- "name":"ReplayGuard · QA recorder",
- "description":"Check page structure or record a flow on an authorized tab. Reports exclude typed values, URLs and page text.",
- "version":"3.0.0",
- "permissions":["activeTab","scripting","storage"],
- "background":{"service_worker":"worker.js","type":"module"},
- "action":{"default_popup":"popup.html","default_title":"ReplayGuard"}
-}
